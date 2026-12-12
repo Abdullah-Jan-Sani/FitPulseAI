@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FITPULSE AI</string>
+    <string name="app_tagline">Train Smarter. Recover Better. Stay Consistent.</string>
+    <string name="default_web_client_id">305410850514-pibbr45ce7u0n18sa0g5l7q8aamnlmsp.apps.googleusercontent.com</string>
+    <string name="android_oauth_client_id">305410850514-lkrg5a0cft022sv9qgpnoaos23m9e773.apps.googleusercontent.com</string>
+</resources>

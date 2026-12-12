@@ -1,0 +1,30 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Outer hexagonal athletic crest -->
+    <path
+        android:fillColor="#151E28"
+        android:strokeColor="#C6FF5E"
+        android:strokeWidth="2.8"
+        android:pathData="M54,14 L86,31 L86,77 L54,94 L22,77 L22,31 Z" />
+    <!-- Subtle inner ring -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#34404D"
+        android:strokeWidth="1.5"
+        android:pathData="M54,21 L79,34.5 L79,73.5 L54,87 L29,73.5 L29,34.5 Z" />
+    <!-- Dynamic FitPulse ECG + Lightning pulse wave -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#C6FF5E"
+        android:strokeWidth="4.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M24,56 L36,56 L42,40 L50,70 L58,34 L65,61 L71,52 L84,52" />
+    <!-- AI node dot -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M58,31 A3,3 0 1,1 58,37 A3,3 0 1,1 58,31 Z" />
+</vector>

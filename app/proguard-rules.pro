@@ -1,0 +1,4 @@
+-keepattributes Signature
+-keepattributes *Annotation*
+-keep class com.fitpulse.ai.data.model.** { *; }
+-keep class com.fitpulse.ai.ai.** { *; }

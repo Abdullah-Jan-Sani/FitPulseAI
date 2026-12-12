@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.FitPulseAI" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/fitpulse_bg_dark</item>
+        <item name="android:statusBarColor">@color/fitpulse_bg_dark</item>
+        <item name="android:navigationBarColor">@color/fitpulse_bg_dark</item>
+    </style>
+
+    <color name="fitpulse_bg_dark">#10151D</color>
+    <color name="fitpulse_surface_dark">#151E28</color>
+    <color name="fitpulse_accent">#C6FF5E</color>
+</resources>

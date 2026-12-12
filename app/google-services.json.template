@@ -1,0 +1,48 @@
+{
+  "_instructions": [
+    "Download your real google-services.json from Firebase Console:",
+    "https://console.firebase.google.com/project/fitpulse-ai-16db5/settings/general/android:com.fitpulse.ai",
+    "Save it as app/google-services.json (Gradle will automatically enable Firebase + Google Sign-In)."
+  ],
+  "project_info": {
+    "project_number": "305410850514",
+    "project_id": "fitpulse-ai-16db5",
+    "storage_bucket": "fitpulse-ai-16db5.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:305410850514:android:REPLACE_WITH_REAL_APP_ID",
+        "android_client_info": {
+          "package_name": "com.fitpulse.ai"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "305410850514-lkrg5a0cft022sv9qgpnoaos23m9e773.apps.googleusercontent.com",
+          "client_type": 1
+        },
+        {
+          "client_id": "305410850514-pibbr45ce7u0n18sa0g5l7q8aamnlmsp.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "REPLACE_WITH_REAL_FIREBASE_ANDROID_API_KEY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "305410850514-pibbr45ce7u0n18sa0g5l7q8aamnlmsp.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
