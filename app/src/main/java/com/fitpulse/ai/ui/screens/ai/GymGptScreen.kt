@@ -11,14 +11,20 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.fitpulse.ai.ai.VoiceCoachHelper
 import com.fitpulse.ai.ui.components.ConfirmDeleteDialog
 import com.fitpulse.ai.ui.components.DisclaimerBanner
 import com.fitpulse.ai.ui.components.TagBadge
@@ -32,9 +38,29 @@ fun GymGptScreen(viewModel: FitPulseViewModel) {
     val prefs by viewModel.preferences.collectAsState()
     val isTyping by viewModel.isChatTyping.collectAsState()
 
+    val context = LocalContext.current
     var input by remember { mutableStateOf("") }
     var showClearDialog by remember { mutableStateOf(false) }
+    var voiceReplyEnabled by remember { mutableStateOf(true) }
+    var isSpeaking by remember { mutableStateOf(false) }
+    val voiceCoach = remember { VoiceCoachHelper(context) { active -> isSpeaking = active } }
+    var initialMsgCount by remember { mutableIntStateOf(-1) }
+    var lastSpokenId by remember { mutableStateOf<String?>(null) }
     val listState = rememberLazyListState()
+
+    DisposableEffect(Unit) {
+        onDispose { voiceCoach.release() }
+    }
+
+    val voiceInputLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { res ->
+        val spoken = VoiceCoachHelper.parseVoiceResult(res.resultCode, res.data)
+        if (spoken != null) {
+            voiceReplyEnabled = true
+            viewModel.sendChatMessage(spoken)
+        }
+    }
 
     val allowContext = prefs?.allowAiContextSharing ?: true
 
@@ -47,6 +73,18 @@ fun GymGptScreen(viewModel: FitPulseViewModel) {
     )
 
     LaunchedEffect(messages.size) {
+        if (initialMsgCount == -1) {
+            initialMsgCount = messages.size
+            lastSpokenId = messages.lastOrNull()?.id
+        } else if (messages.isNotEmpty()) {
+            val latest = messages.last()
+            if (latest.role != "user" && latest.id != lastSpokenId) {
+                lastSpokenId = latest.id
+                if (voiceReplyEnabled) {
+                    voiceCoach.speak(latest.message)
+                }
+            }
+        }
         if (messages.isNotEmpty()) {
             listState.animateScrollToItem(messages.lastIndex)
         }
@@ -90,9 +128,28 @@ fun GymGptScreen(viewModel: FitPulseViewModel) {
                         )
                     }
                 }
-                if (messages.isNotEmpty()) {
-                    IconButton(onClick = { showClearDialog = true }) {
-                        Icon(Icons.Rounded.DeleteSweep, contentDescription = "Clear chat", tint = colors.textSecondary)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (isSpeaking) {
+                        IconButton(onClick = { voiceCoach.stop() }) {
+                            Icon(Icons.Rounded.StopCircle, contentDescription = "Stop voice", tint = colors.error)
+                        }
+                    }
+                    IconButton(
+                        onClick = {
+                            voiceReplyEnabled = !voiceReplyEnabled
+                            if (!voiceReplyEnabled) voiceCoach.stop()
+                        }
+                    ) {
+                        Icon(
+                            if (voiceReplyEnabled) Icons.AutoMirrored.Rounded.VolumeUp else Icons.AutoMirrored.Rounded.VolumeOff,
+                            contentDescription = "Toggle voice replies",
+                            tint = if (voiceReplyEnabled) colors.accent else colors.textSecondary
+                        )
+                    }
+                    if (messages.isNotEmpty()) {
+                        IconButton(onClick = { showClearDialog = true }) {
+                            Icon(Icons.Rounded.DeleteSweep, contentDescription = "Clear chat", tint = colors.textSecondary)
+                        }
                     }
                 }
             }
@@ -173,11 +230,28 @@ fun GymGptScreen(viewModel: FitPulseViewModel) {
                         ) {
                             if (!isUser) {
                                 Row(
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text("GymGPT", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = colors.accent)
-                                    TagBadge(if (msg.sourceEngine == "gemini") "Gemini" else "Offline")
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text("GymGPT", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = colors.accent)
+                                        TagBadge(if (msg.sourceEngine == "gemini") "Gemini" else "Offline")
+                                    }
+                                    IconButton(
+                                        onClick = { voiceCoach.speak(msg.message) },
+                                        modifier = Modifier.size(26.dp)
+                                    ) {
+                                        Icon(
+                                            Icons.AutoMirrored.Rounded.VolumeUp,
+                                            contentDescription = "Speak reply",
+                                            tint = colors.accent,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
                                 }
                                 Spacer(modifier = Modifier.height(6.dp))
                             }
@@ -233,8 +307,26 @@ fun GymGptScreen(viewModel: FitPulseViewModel) {
             )
             IconButton(
                 onClick = {
+                    voiceCoach.stop()
+                    runCatching {
+                        voiceInputLauncher.launch(VoiceCoachHelper.createVoiceInputIntent())
+                    }.onFailure {
+                        viewModel.postStatus("Speech recognition is not available on this device.")
+                    }
+                },
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(colors.card)
+                    .border(1.dp, colors.accent.copy(alpha = 0.6f), CircleShape)
+            ) {
+                Icon(Icons.Rounded.Mic, contentDescription = "Voice input", tint = colors.accent)
+            }
+            IconButton(
+                onClick = {
                     val text = input.trim()
                     if (text.isNotEmpty()) {
+                        voiceCoach.stop()
                         input = ""
                         viewModel.sendChatMessage(text)
                     }

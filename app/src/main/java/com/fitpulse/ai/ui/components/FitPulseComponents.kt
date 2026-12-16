@@ -49,9 +49,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -83,6 +86,7 @@ fun FitPulseCard(
         modifier = modifier
             .scale(scale)
             .clip(shape)
+            .clipToBounds()
             .then(
                 if (onClick != null) {
                     Modifier.clickable(
@@ -95,7 +99,8 @@ fun FitPulseCard(
         shape = shape,
         color = colors.card,
         border = BorderStroke(if (highlightAccent) 1.4.dp else 1.dp, borderColor),
-        tonalElevation = 0.dp
+        tonalElevation = 1.dp,
+        shadowElevation = 2.dp
     ) {
         Column(
             modifier = Modifier.padding(contentPadding),
@@ -367,23 +372,36 @@ fun EmptyStateCard(
 @Composable
 fun StaggeredEntrance(
     index: Int,
-    content: @Composable () -> Unit
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
 ) {
-    var visible by remember { mutableStateOf(false) }
+    val isPreview = LocalInspectionMode.current
+    var visible by remember { mutableStateOf(isPreview) }
     LaunchedEffect(Unit) {
-        delay((index.coerceAtMost(8) * 45L))
-        visible = true
+        if (!visible) {
+            delay((index.coerceAtMost(8) * 35L))
+            visible = true
+        }
     }
-    AnimatedVisibility(
-        visible = visible,
-        enter = fadeIn(tween(300, easing = FastOutSlowInEasing)) +
-            slideInVertically(
-                animationSpec = tween(320, easing = FastOutSlowInEasing),
-                initialOffsetY = { it / 8 }
-            )
-    ) {
-        content()
-    }
+    val alpha by animateFloatAsState(
+        targetValue = if (visible) 1f else 0f,
+        animationSpec = tween(260, easing = FastOutSlowInEasing),
+        label = "staggerAlpha"
+    )
+    val offsetY by animateFloatAsState(
+        targetValue = if (visible) 0f else 18f,
+        animationSpec = tween(280, easing = FastOutSlowInEasing),
+        label = "staggerOffset"
+    )
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                this.alpha = alpha
+                this.translationY = offsetY
+            },
+        content = content
+    )
 }
 
 @Composable

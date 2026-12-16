@@ -41,11 +41,11 @@ android {
 
         val webClientId = localProp(
             "GOOGLE_WEB_CLIENT_ID",
-            "305410850514-pibbr45ce7u0n18sa0g5l7q8aamnlmsp.apps.googleusercontent.com"
+            "1063315597238-qb2li1kusir60lnoms3mpeo6nes272gi.apps.googleusercontent.com"
         )
         val androidClientId = localProp(
             "GOOGLE_ANDROID_CLIENT_ID",
-            "305410850514-lkrg5a0cft022sv9qgpnoaos23m9e773.apps.googleusercontent.com"
+            "1063315597238-vvhq5gqs5lr2mpsf47881v97to2ur26m.apps.googleusercontent.com"
         )
         val geminiApiKey = localProp("GEMINI_API_KEY", "")
 

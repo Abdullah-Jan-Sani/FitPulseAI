@@ -1,4 +1,4 @@
-package com.fitpulse.ai.ui.screens.dashboard
+﻿package com.fitpulse.ai.ui.screens.dashboard
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
@@ -19,6 +19,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -70,8 +71,9 @@ fun DashboardScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.bgMain),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+            .background(colors.bgMain)
+            .clipToBounds(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         // 1. Welcome Header
@@ -102,6 +104,7 @@ fun DashboardScreen(
                             color = colors.textSecondary
                         )
                     }
+                    Spacer(modifier = Modifier.width(12.dp))
                     Box(
                         modifier = Modifier
                             .size(48.dp)
@@ -286,7 +289,7 @@ fun DashboardScreen(
                             progress = if (calorieGoal > 0) caloriesToday / calorieGoal.toFloat() else (caloriesToday / 2000f),
                             centerLabel = "$caloriesToday",
                             centerSubLabel = "kcal est.",
-                            size = 96.dp
+                            size = 104.dp
                         )
                         Spacer(modifier = Modifier.width(14.dp))
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -294,7 +297,7 @@ fun DashboardScreen(
                             val c = todayNutrition?.totalCarbsG?.toInt() ?: 0
                             val f = todayNutrition?.totalFatG?.toInt() ?: 0
                             Text("Estimated Macros Today", style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
-                            Text("Protein: ${p}g • Carbs: ${c}g • Fat: ${f}g", style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
+                            Text("Protein: ${p}g â€¢ Carbs: ${c}g â€¢ Fat: ${f}g", style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
                             Spacer(modifier = Modifier.height(4.dp))
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                                 Text("Water: $waterCurrent / $waterTarget ml", style = MaterialTheme.typography.labelMedium, color = HydrationBlue)
@@ -366,7 +369,7 @@ fun DashboardScreen(
                                     color = if (latestRecovery.readinessScore >= 70) FitPulseSuccess else if (latestRecovery.readinessScore >= 45) FitPulseWarning else FitPulseError
                                 )
                                 Text(
-                                    "Energy ${latestRecovery.energyLevel}/10 • Fatigue ${latestRecovery.fatigueLevel}/10 • Soreness ${latestRecovery.muscleSoreness}/10",
+                                    "Energy ${latestRecovery.energyLevel}/10 â€¢ Fatigue ${latestRecovery.fatigueLevel}/10 â€¢ Soreness ${latestRecovery.muscleSoreness}/10",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = colors.textSecondary
                                 )
@@ -507,232 +510,3 @@ private fun QuickActionChip(
     }
 }
 
-/**
- * 3-Step Start Workout Wizard per user specification:
- * Step 1: Ask for Readiness (energy, fatigue, soreness, pain flag)
- * Step 2: Ask for Single or Multiple Body Parts
- * Step 3: Show a complete selectable list of all exercises matching the selected body part(s)
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun StartWorkoutGuidedWizardDialog(
-    exercises: List<ExerciseEntity>,
-    defaultEquipment: String,
-    onDismiss: () -> Unit,
-    onStartSession: (String, List<String>, Int, List<RoutineExerciseItem>) -> Unit
-) {
-    val colors = FitPulseColors.current
-    var step by remember { mutableIntStateOf(1) }
-
-    // Step 1: Readiness
-    var energy by remember { mutableFloatStateOf(7f) }
-    var fatigue by remember { mutableFloatStateOf(3f) }
-    var soreness by remember { mutableFloatStateOf(3f) }
-    var hasPain by remember { mutableStateOf(false) }
-    val (readinessScore, readinessAdvice) = HealthCalculators.evaluateReadiness(
-        energy = energy.toInt(),
-        fatigue = fatigue.toInt(),
-        soreness = soreness.toInt(),
-        sleepQuality = 7,
-        hasPainOrInjury = hasPain
-    )
-
-    // Step 2: Single vs Multiple Body Parts
-    var selectionMode by remember { mutableStateOf("Multiple") } // "Single" or "Multiple"
-    val selectedParts = remember { mutableStateListOf("Chest") }
-
-    // Step 3: Filtered Exercises
-    val matchingExercises = remember(selectedParts.toList(), exercises) {
-        exercises.filter { ex -> selectedParts.any { it.equals(ex.muscleGroup, ignoreCase = true) } }
-    }
-    val chosenIds = remember(matchingExercises) {
-        mutableStateListOf<String>().apply { addAll(matchingExercises.take(5).map { it.id }) }
-    }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = colors.card,
-        title = {
-            Column {
-                Text(
-                    when (step) {
-                        1 -> "Step 1/3 • Readiness Check"
-                        2 -> "Step 2/3 • Target Body Parts"
-                        else -> "Step 3/3 • Select Exercises"
-                    },
-                    style = MaterialTheme.typography.titleLarge,
-                    color = colors.textPrimary
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                LinearProgressIndicator(
-                    progress = { step / 3f },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(5.dp)
-                        .clip(RoundedCornerShape(50)),
-                    color = colors.accent,
-                    trackColor = colors.border
-                )
-            }
-        },
-        text = {
-            AnimatedContent(targetState = step, label = "startWizard") { s ->
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 420.dp)
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    when (s) {
-                        1 -> {
-                            Text("How is your body feeling right now?", style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary)
-                            Text("Energy Level: ${energy.toInt()}/10", style = MaterialTheme.typography.labelLarge, color = colors.textPrimary)
-                            Slider(value = energy, onValueChange = { energy = it }, valueRange = 1f..10f, steps = 8)
-
-                            Text("Fatigue Level: ${fatigue.toInt()}/10", style = MaterialTheme.typography.labelLarge, color = colors.textPrimary)
-                            Slider(value = fatigue, onValueChange = { fatigue = it }, valueRange = 1f..10f, steps = 8)
-
-                            Text("Muscle Soreness: ${soreness.toInt()}/10", style = MaterialTheme.typography.labelLarge, color = colors.textPrimary)
-                            Slider(value = soreness, onValueChange = { soreness = it }, valueRange = 1f..10f, steps = 8)
-
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Checkbox(checked = hasPain, onCheckedChange = { hasPain = it })
-                                Text("I have sharp pain or an active injury", style = MaterialTheme.typography.bodySmall, color = colors.textPrimary)
-                            }
-
-                            DisclaimerBanner(
-                                text = "Readiness $readinessScore/100: $readinessAdvice",
-                                isWarning = hasPain || readinessScore < 50
-                            )
-                        }
-
-                        2 -> {
-                            Text("Choose single or multiple body parts for today's workout:", style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                FilterChip(
-                                    selected = selectionMode == "Single",
-                                    onClick = {
-                                        selectionMode = "Single"
-                                        if (selectedParts.size > 1) {
-                                            val first = selectedParts.first()
-                                            selectedParts.clear()
-                                            selectedParts.add(first)
-                                        }
-                                    },
-                                    label = { Text("Single Body Part") }
-                                )
-                                FilterChip(
-                                    selected = selectionMode == "Multiple",
-                                    onClick = { selectionMode = "Multiple" },
-                                    label = { Text("Multiple Body Parts") }
-                                )
-                            }
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                SeedData.bodyParts.forEach { part ->
-                                    val isSelected = part in selectedParts
-                                    FilterChip(
-                                        selected = isSelected,
-                                        onClick = {
-                                            if (selectionMode == "Single") {
-                                                selectedParts.clear()
-                                                selectedParts.add(part)
-                                            } else {
-                                                if (isSelected && selectedParts.size > 1) selectedParts.remove(part)
-                                                else if (!isSelected) selectedParts.add(part)
-                                            }
-                                        },
-                                        label = { Text(part) }
-                                    )
-                                }
-                            }
-                            Text(
-                                text = "Selected: ${selectedParts.joinToString(", ")} (${exercises.count { ex -> selectedParts.any { it.equals(ex.muscleGroup, true) } }} matching exercises)",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = colors.accent
-                            )
-                        }
-
-                        else -> {
-                            Text(
-                                "All exercises for ${selectedParts.joinToString(", ")} (${chosenIds.size} selected):",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.textSecondary
-                            )
-                            if (matchingExercises.isEmpty()) {
-                                Text("No exercises found for this selection.", color = colors.textSecondary)
-                            } else {
-                                matchingExercises.forEach { ex ->
-                                    val checked = ex.id in chosenIds
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .background(if (checked) colors.accent.copy(alpha = 0.10f) else colors.bgSecondary)
-                                            .border(1.dp, if (checked) colors.accent.copy(alpha = 0.55f) else colors.border, RoundedCornerShape(12.dp))
-                                            .clickable {
-                                                if (checked) chosenIds.remove(ex.id) else chosenIds.add(ex.id)
-                                            }
-                                            .padding(10.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Checkbox(
-                                            checked = checked,
-                                            onCheckedChange = { if (it) chosenIds.add(ex.id) else chosenIds.remove(ex.id) }
-                                        )
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(ex.name, style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
-                                            Text(
-                                                "${ex.muscleGroup} • ${ex.equipment} • ${ex.difficulty}",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = colors.textSecondary
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                enabled = step < 3 || chosenIds.isNotEmpty(),
-                onClick = {
-                    if (step < 3) {
-                        step++
-                    } else {
-                        val picked = matchingExercises.filter { it.id in chosenIds }.map { ex ->
-                            RoutineExerciseItem(
-                                exerciseId = ex.id,
-                                name = ex.name,
-                                targetMuscle = ex.muscleGroup,
-                                sets = if (readinessScore < 55) 2 else 3,
-                                reps = if (ex.name.contains("Plank", true)) "40 sec" else "10-12",
-                                restSeconds = 60,
-                                equipment = ex.equipment,
-                                instructions = ex.instructions,
-                                easierAlternative = ex.easierAlternative,
-                                progressionSuggestion = ex.progressionTip
-                            )
-                        }
-                        val title = "${selectedParts.joinToString(" & ")} Workout"
-                        onStartSession(title, selectedParts.toList(), readinessScore, picked)
-                    }
-                }
-            ) {
-                Text(
-                    if (step < 3) "Next" else "Launch Workout (${chosenIds.size})",
-                    color = colors.accent,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = { if (step > 1) step-- else onDismiss() }) {
-                Text(if (step > 1) "Back" else "Cancel", color = colors.textSecondary)
-            }
-        }
-    )
-}

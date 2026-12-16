@@ -2,6 +2,7 @@ package com.fitpulse.ai.ai
 
 import android.graphics.Bitmap
 import android.util.Base64
+import android.util.Log
 import com.fitpulse.ai.BuildConfig
 import com.fitpulse.ai.data.model.ExerciseEntity
 import com.fitpulse.ai.data.model.RecoveryLogEntity
@@ -354,6 +355,7 @@ class GeminiAiService {
                         addProperty("data", base64)
                     })
                 })
+                contentObj.addProperty("role", "user")
                 contentObj.add("parts", parts)
                 contents.add(contentObj)
                 add("contents", contents)
@@ -387,12 +389,43 @@ class GeminiAiService {
         }
     }
 
+    /**
+     * Reviews compact numeric joint-angle telemetry (~200 bytes, zero video upload) after a form-check set.
+     */
+    suspend fun reviewFormTelemetry(telemetry: FormTelemetrySummary): String = withContext(Dispatchers.IO) {
+        val metricLine = if (telemetry.isTimedHold) {
+            "${telemetry.holdSeconds}s aligned hold over ${telemetry.durationSeconds}s"
+        } else {
+            "${telemetry.repsCount} reps in ${telemetry.durationSeconds}s"
+        }
+
+        if (isGeminiConfigured) {
+            val prompt = buildString {
+                appendLine("You are FITPULSE AI's biomechanics voice coach.")
+                appendLine("Give a concise 3-sentence form review based on on-device pose telemetry (no markdown bullets, natural spoken tone).")
+                appendLine("Exercise: ${telemetry.exerciseName} (${telemetry.muscleGroup}).")
+                appendLine("Result: $metricLine. Angle range: ${telemetry.minPrimaryAngleDeg}° to ${telemetry.maxPrimaryAngleDeg}°.")
+                appendLine("Form alerts (${telemetry.faultEventsCount}): ${telemetry.topCorrectionNote}.")
+            }
+            val cloud = runCatching { invokeGeminiText(prompt) }.getOrNull()?.trim()
+            if (!cloud.isNullOrBlank()) return@withContext cloud
+        }
+
+        val correctionAdvice = if (telemetry.faultEventsCount > 0) {
+            "Focus next set on this cue: ${telemetry.topCorrectionNote}"
+        } else {
+            "Your alignment stayed consistent across the set with a ${telemetry.minPrimaryAngleDeg}° to ${telemetry.maxPrimaryAngleDeg}° range."
+        }
+        "Completed $metricLine on ${telemetry.exerciseName}. $correctionAdvice Rest 60 to 90 seconds before your next set."
+    }
+
     private fun invokeGeminiText(prompt: String): String? {
         val bodyJson = JsonObject().apply {
             val contents = JsonArray()
             val contentObj = JsonObject()
             val parts = JsonArray()
             parts.add(JsonObject().apply { addProperty("text", prompt) })
+            contentObj.addProperty("role", "user")
             contentObj.add("parts", parts)
             contents.add(contentObj)
             add("contents", contents)
@@ -403,22 +436,35 @@ class GeminiAiService {
     private fun executeGeminiRequest(bodyJson: JsonObject): String? {
         val key = runtimeApiKey.trim()
         if (key.isEmpty()) return null
-        val url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=$key"
+        val url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$key"
         val request = Request.Builder()
             .url(url)
             .post(gson.toJson(bodyJson).toRequestBody(jsonMediaType))
             .build()
 
         client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) return null
-            val bodyStr = response.body?.string() ?: return null
+            val bodyStr = response.body?.string()
+            if (!response.isSuccessful) {
+                Log.w("FitPulseGemini", "Gemini API HTTP ${response.code}: ${bodyStr?.take(300)}")
+                return null
+            }
+            if (bodyStr.isNullOrBlank()) return null
             val root = gson.fromJson(bodyStr, JsonObject::class.java) ?: return null
-            return root.getAsJsonArray("candidates")
+            val parts = root.getAsJsonArray("candidates")
                 ?.firstOrNull()?.asJsonObject
                 ?.getAsJsonObject("content")
                 ?.getAsJsonArray("parts")
-                ?.firstOrNull()?.asJsonObject
-                ?.get("text")?.asString
+                ?: return null
+
+            val answerText = parts.mapNotNull { partEl ->
+                val part = partEl.asJsonObject
+                if (part.get("thought")?.asBoolean == true) null
+                else part.get("text")?.asString
+            }.joinToString("").trim()
+
+            return answerText.ifEmpty {
+                parts.firstOrNull()?.asJsonObject?.get("text")?.asString
+            }
         }
     }
 }

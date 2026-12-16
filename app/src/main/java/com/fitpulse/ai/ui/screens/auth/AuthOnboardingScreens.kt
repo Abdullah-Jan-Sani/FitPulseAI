@@ -30,6 +30,7 @@ import com.fitpulse.ai.data.local.SeedData
 import com.fitpulse.ai.ui.components.*
 import com.fitpulse.ai.ui.theme.FitPulseColors
 import com.fitpulse.ai.ui.viewmodel.FitPulseViewModel
+import kotlin.math.roundToInt
 
 @Composable
 fun WelcomeAuthScreen(
@@ -571,10 +572,35 @@ fun OnboardingWizardScreen(
     // Step 1
     var name by remember(user) { mutableStateOf(user?.displayName ?: "") }
     var ageStr by remember { mutableStateOf(if ((user?.age ?: 0) > 0) user!!.age.toString() else "24") }
-    var dob by remember { mutableStateOf(user?.dateOfBirth ?: "") }
     var biologicalSex by remember { mutableStateOf("Prefer not to say") }
-    var heightStr by remember { mutableStateOf(if ((user?.heightCm ?: 0.0) > 0) user!!.heightCm.toInt().toString() else "175") }
-    var weightStr by remember { mutableStateOf(if ((user?.weightKg ?: 0.0) > 0) user!!.weightKg.toInt().toString() else "") }
+
+    // Height with cm | ft/in unit switcher
+    var heightUnit by remember { mutableStateOf("cm") }
+    val initialHeightCm = if ((user?.heightCm ?: 0.0) > 0) user!!.heightCm else 175.0
+    var heightCmStr by remember { mutableStateOf(initialHeightCm.roundToInt().toString()) }
+    var heightFtStr by remember { mutableStateOf(((initialHeightCm / 2.54).roundToInt() / 12).toString()) }
+    var heightInStr by remember { mutableStateOf(((initialHeightCm / 2.54).roundToInt() % 12).toString()) }
+
+    // Weight with kg | lbs unit switcher
+    var weightUnit by remember { mutableStateOf("kg") }
+    var weightInputStr by remember {
+        mutableStateOf(if ((user?.weightKg ?: 0.0) > 0) user!!.weightKg.roundToInt().toString() else "")
+    }
+
+    fun resolveHeightCm(): Double {
+        return if (heightUnit == "cm") {
+            heightCmStr.toDoubleOrNull() ?: 0.0
+        } else {
+            val ft = heightFtStr.toIntOrNull() ?: 0
+            val inch = heightInStr.toIntOrNull() ?: 0
+            if (ft <= 0 && inch <= 0) 0.0 else ((ft * 12) + inch) * 2.54
+        }
+    }
+
+    fun resolveWeightKg(): Double {
+        val raw = weightInputStr.toDoubleOrNull() ?: return 0.0
+        return if (weightUnit == "kg") raw else raw * 0.45359237
+    }
 
     // Step 2
     var experience by remember { mutableStateOf("Beginner") }
@@ -590,7 +616,7 @@ fun OnboardingWizardScreen(
     // Step 5
     val equipCategories = listOf("Full Commercial Gym", "Local Gym", "Dumbbells", "Resistance bands", "Pull-up bar", "Bodyweight only", "Custom equipment")
     var selectedEquipCategory by remember { mutableStateOf("Full Commercial Gym") }
-    val selectedGymMachines = remember { mutableStateListOf("Barbell & Power Rack", "Flat / Incline Bench", "Dumbbells (Full Rack)", "Lat Pulldown & Seated Row") }
+    val selectedGymMachines = remember { mutableStateListOf<String>().apply { addAll(SeedData.commercialGymEquipment) } }
     var customEquipText by remember { mutableStateOf("") }
 
     // Step 6
@@ -603,7 +629,25 @@ fun OnboardingWizardScreen(
     var loadDemoData by remember { mutableStateOf(false) }
     var validationError by remember { mutableStateOf<String?>(null) }
 
+    val stepTitles = listOf("Profile", "Experience", "Style", "Goals", "Equipment", "Schedule", "Review")
     val progress by animateFloatAsState(targetValue = step / totalSteps.toFloat(), animationSpec = tween(350), label = "onboardProg")
+
+    val chipColors = FilterChipDefaults.filterChipColors(
+        containerColor = colors.bgSecondary,
+        labelColor = colors.textPrimary,
+        selectedContainerColor = colors.accent,
+        selectedLabelColor = colors.onAccent,
+        selectedLeadingIconColor = colors.onAccent
+    )
+    @Composable
+    fun chipBorder(selected: Boolean) = FilterChipDefaults.filterChipBorder(
+        enabled = true,
+        selected = selected,
+        borderColor = colors.border,
+        selectedBorderColor = colors.accent,
+        borderWidth = 1.dp,
+        selectedBorderWidth = 1.5.dp
+    )
 
     Column(
         modifier = Modifier
@@ -618,7 +662,7 @@ fun OnboardingWizardScreen(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = "Step $step of $totalSteps",
+                text = "Step $step of $totalSteps • ${stepTitles.getOrElse(step - 1) { "" }}",
                 style = MaterialTheme.typography.labelLarge,
                 color = colors.accent
             )
@@ -648,55 +692,181 @@ fun OnboardingWizardScreen(
                     when (currentStep) {
                         1 -> {
                             Text("Personal Profile", style = MaterialTheme.typography.headlineLarge, color = colors.textPrimary)
-                            Text("Used to personalize workouts, age-safe nutrition guidance, and metrics.", style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary)
+                            Text("Used to personalize workouts, age-safe nutrition guidance, and body metrics.", style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary)
 
-                            OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Your Name *") }, singleLine = true, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                OutlinedTextField(
-                                    value = ageStr,
-                                    onValueChange = { ageStr = it.filter { c -> c.isDigit() } },
-                                    label = { Text("Age *") },
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                    singleLine = true,
-                                    modifier = Modifier.weight(1f),
-                                    shape = RoundedCornerShape(14.dp)
-                                )
-                                OutlinedTextField(
-                                    value = dob,
-                                    onValueChange = { dob = it },
-                                    label = { Text("DOB (YYYY-MM-DD)") },
-                                    singleLine = true,
-                                    modifier = Modifier.weight(1.4f),
-                                    shape = RoundedCornerShape(14.dp)
-                                )
+                            FitPulseCard(modifier = Modifier.fillMaxWidth()) {
+                                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    Text("Basic Details", style = MaterialTheme.typography.titleSmall, color = colors.accent)
+                                    OutlinedTextField(
+                                        value = name,
+                                        onValueChange = { name = it },
+                                        label = { Text("Full Name *") },
+                                        leadingIcon = { Icon(Icons.Rounded.Person, contentDescription = null) },
+                                        singleLine = true,
+                                        modifier = Modifier.fillMaxWidth(),
+                                        shape = RoundedCornerShape(14.dp)
+                                    )
+                                    OutlinedTextField(
+                                        value = ageStr,
+                                        onValueChange = { input ->
+                                            val digits = input.filter { c -> c.isDigit() }.take(3)
+                                            ageStr = digits
+                                        },
+                                        label = { Text("Age (years) *") },
+                                        leadingIcon = { Icon(Icons.Rounded.Cake, contentDescription = null) },
+                                        suffix = { Text("years", color = colors.textSecondary) },
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                        singleLine = true,
+                                        modifier = Modifier.fillMaxWidth(),
+                                        shape = RoundedCornerShape(14.dp)
+                                    )
+                                }
                             }
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                OutlinedTextField(
-                                    value = heightStr,
-                                    onValueChange = { heightStr = it.filter { c -> c.isDigit() || c == '.' } },
-                                    label = { Text("Height (cm) *") },
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                    singleLine = true,
-                                    modifier = Modifier.weight(1f),
-                                    shape = RoundedCornerShape(14.dp)
-                                )
-                                OutlinedTextField(
-                                    value = weightStr,
-                                    onValueChange = { weightStr = it.filter { c -> c.isDigit() || c == '.' } },
-                                    label = { Text("Weight kg (Optional)") },
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                    singleLine = true,
-                                    modifier = Modifier.weight(1f),
-                                    shape = RoundedCornerShape(14.dp)
-                                )
+
+                            FitPulseCard(modifier = Modifier.fillMaxWidth()) {
+                                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    // Height with cm / ft,in toggle
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text("Height *", style = MaterialTheme.typography.titleSmall, color = colors.accent)
+                                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            listOf("cm", "ft / in").forEach { unit ->
+                                                val isSelected = heightUnit == unit
+                                                FilterChip(
+                                                    selected = isSelected,
+                                                    onClick = {
+                                                        if (heightUnit != unit) {
+                                                            val cm = resolveHeightCm()
+                                                            heightUnit = unit
+                                                            if (cm > 0) {
+                                                                if (unit == "cm") {
+                                                                    heightCmStr = cm.roundToInt().toString()
+                                                                } else {
+                                                                    val totalIn = (cm / 2.54).roundToInt()
+                                                                    heightFtStr = (totalIn / 12).toString()
+                                                                    heightInStr = (totalIn % 12).toString()
+                                                                }
+                                                            }
+                                                        }
+                                                    },
+                                                    label = { Text(unit, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium) },
+                                                    colors = chipColors,
+                                                    border = chipBorder(isSelected)
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    if (heightUnit == "cm") {
+                                        OutlinedTextField(
+                                            value = heightCmStr,
+                                            onValueChange = { heightCmStr = it.filter { c -> c.isDigit() || c == '.' } },
+                                            label = { Text("Height in centimeters *") },
+                                            suffix = { Text("cm", color = colors.textSecondary) },
+                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                            singleLine = true,
+                                            modifier = Modifier.fillMaxWidth(),
+                                            shape = RoundedCornerShape(14.dp)
+                                        )
+                                    } else {
+                                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                            OutlinedTextField(
+                                                value = heightFtStr,
+                                                onValueChange = { heightFtStr = it.filter { c -> c.isDigit() }.take(1) },
+                                                label = { Text("Feet *") },
+                                                suffix = { Text("ft", color = colors.textSecondary) },
+                                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                                singleLine = true,
+                                                modifier = Modifier.weight(1f),
+                                                shape = RoundedCornerShape(14.dp)
+                                            )
+                                            OutlinedTextField(
+                                                value = heightInStr,
+                                                onValueChange = { heightInStr = it.filter { c -> c.isDigit() }.take(2) },
+                                                label = { Text("Inches") },
+                                                suffix = { Text("in", color = colors.textSecondary) },
+                                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                                singleLine = true,
+                                                modifier = Modifier.weight(1f),
+                                                shape = RoundedCornerShape(14.dp)
+                                            )
+                                        }
+                                        val approxCm = resolveHeightCm()
+                                        if (approxCm > 0) {
+                                            Text(
+                                                text = "≈ ${approxCm.roundToInt()} cm",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = colors.textSecondary
+                                            )
+                                        }
+                                    }
+
+                                    HorizontalDivider(color = colors.border.copy(alpha = 0.5f))
+
+                                    // Weight with kg / lbs toggle
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text("Weight (Optional)", style = MaterialTheme.typography.titleSmall, color = colors.accent)
+                                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            listOf("kg", "lbs").forEach { unit ->
+                                                val isSelected = weightUnit == unit
+                                                FilterChip(
+                                                    selected = isSelected,
+                                                    onClick = {
+                                                        if (weightUnit != unit) {
+                                                            val kg = resolveWeightKg()
+                                                            weightUnit = unit
+                                                            if (kg > 0) {
+                                                                val converted = if (unit == "kg") kg else kg / 0.45359237
+                                                                weightInputStr = String.format("%.1f", converted).removeSuffix(".0")
+                                                            }
+                                                        }
+                                                    },
+                                                    label = { Text(unit, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium) },
+                                                    colors = chipColors,
+                                                    border = chipBorder(isSelected)
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    OutlinedTextField(
+                                        value = weightInputStr,
+                                        onValueChange = { weightInputStr = it.filter { c -> c.isDigit() || c == '.' } },
+                                        label = { Text("Current weight in $weightUnit") },
+                                        placeholder = { Text(if (weightUnit == "kg") "e.g., 72" else "e.g., 158") },
+                                        suffix = { Text(weightUnit, color = colors.textSecondary) },
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                        singleLine = true,
+                                        modifier = Modifier.fillMaxWidth(),
+                                        shape = RoundedCornerShape(14.dp)
+                                    )
+                                    val approxKg = resolveWeightKg()
+                                    if (weightUnit == "lbs" && approxKg > 0) {
+                                        Text(
+                                            text = "≈ ${String.format("%.1f", approxKg)} kg",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = colors.textSecondary
+                                        )
+                                    }
+                                }
                             }
                             Text("Biological Sex (optional, for BMR equation)", style = MaterialTheme.typography.labelLarge, color = colors.textSecondary)
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 listOf("Male", "Female", "Prefer not to say").forEach { opt ->
+                                    val isSelected = biologicalSex == opt
                                     FilterChip(
-                                        selected = biologicalSex == opt,
+                                        selected = isSelected,
                                         onClick = { biologicalSex = opt },
-                                        label = { Text(opt) }
+                                        label = { Text(opt, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium) },
+                                        colors = chipColors,
+                                        border = chipBorder(isSelected)
                                     )
                                 }
                             }
@@ -739,7 +909,9 @@ fun OnboardingWizardScreen(
                                         onClick = {
                                             if (selected) selectedPrefs.remove(pref) else selectedPrefs.add(pref)
                                         },
-                                        label = { Text(pref) }
+                                        label = { Text(pref, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium) },
+                                        colors = chipColors,
+                                        border = chipBorder(selected)
                                     )
                                 }
                             }
@@ -756,7 +928,9 @@ fun OnboardingWizardScreen(
                                         onClick = {
                                             if (selected) selectedGoals.remove(goal) else selectedGoals.add(goal)
                                         },
-                                        label = { Text(goal) }
+                                        label = { Text(goal, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium) },
+                                        colors = chipColors,
+                                        border = chipBorder(selected)
                                     )
                                 }
                             }
@@ -768,17 +942,20 @@ fun OnboardingWizardScreen(
 
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 equipCategories.forEach { cat ->
+                                    val isSelected = selectedEquipCategory == cat
                                     FilterChip(
-                                        selected = selectedEquipCategory == cat,
+                                        selected = isSelected,
                                         onClick = {
                                             selectedEquipCategory = cat
                                             selectedGymMachines.clear()
                                             when (cat) {
-                                                "Full Commercial Gym" -> selectedGymMachines.addAll(SeedData.commercialGymEquipment.take(6))
-                                                "Local Gym" -> selectedGymMachines.addAll(SeedData.localGymEquipment.take(5))
+                                                "Full Commercial Gym" -> selectedGymMachines.addAll(SeedData.commercialGymEquipment)
+                                                "Local Gym" -> selectedGymMachines.addAll(SeedData.localGymEquipment)
                                             }
                                         },
-                                        label = { Text(cat) }
+                                        label = { Text(cat, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium) },
+                                        colors = chipColors,
+                                        border = chipBorder(isSelected)
                                     )
                                 }
                             }
@@ -789,18 +966,43 @@ fun OnboardingWizardScreen(
                                 } else {
                                     SeedData.localGymEquipment
                                 }
-                                Text(
-                                    "Select available equipment at your ${selectedEquipCategory.lowercase()}:",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = colors.accent
-                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = if (selectedEquipCategory == "Full Commercial Gym") {
+                                            "Commercial gym machines (${selectedGymMachines.size}/${machineList.size}):"
+                                        } else {
+                                            "Local gym machines in Pakistan (${selectedGymMachines.size}/${machineList.size}):"
+                                        },
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = colors.accent,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    val allSelected = machineList.all { it in selectedGymMachines }
+                                    TextButton(
+                                        onClick = {
+                                            selectedGymMachines.clear()
+                                            if (!allSelected) selectedGymMachines.addAll(machineList)
+                                        }
+                                    ) {
+                                        Text(
+                                            text = if (allSelected) "Clear all" else "Select all",
+                                            color = colors.accent
+                                        )
+                                    }
+                                }
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     machineList.forEach { eq ->
                                         val checked = eq in selectedGymMachines
                                         FilterChip(
                                             selected = checked,
                                             onClick = { if (checked) selectedGymMachines.remove(eq) else selectedGymMachines.add(eq) },
-                                            label = { Text(eq) }
+                                            label = { Text(eq, fontWeight = if (checked) FontWeight.Bold else FontWeight.Medium) },
+                                            colors = chipColors,
+                                            border = chipBorder(checked)
                                         )
                                     }
                                 }
@@ -827,7 +1029,9 @@ fun OnboardingWizardScreen(
                                     FilterChip(
                                         selected = checked,
                                         onClick = { if (checked && selectedDays.size > 1) selectedDays.remove(day) else if (!checked) selectedDays.add(day) },
-                                        label = { Text(day) }
+                                        label = { Text(day, fontWeight = if (checked) FontWeight.Bold else FontWeight.Medium) },
+                                        colors = chipColors,
+                                        border = chipBorder(checked)
                                     )
                                 }
                             }
@@ -843,10 +1047,13 @@ fun OnboardingWizardScreen(
                             Text("Preferred Training Schedule", style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 listOf("Morning", "Afternoon", "Evening", "Flexible").forEach { sched ->
+                                    val isSelected = trainingSchedule == sched
                                     FilterChip(
-                                        selected = trainingSchedule == sched,
+                                        selected = isSelected,
                                         onClick = { trainingSchedule = sched },
-                                        label = { Text(sched) }
+                                        label = { Text(sched, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium) },
+                                        colors = chipColors,
+                                        border = chipBorder(isSelected)
                                     )
                                 }
                             }
@@ -857,7 +1064,20 @@ fun OnboardingWizardScreen(
                             Text("Review your setup below. You can update any detail anytime in Profile & Settings.", style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary)
 
                             FitPulseCard(highlightAccent = true, modifier = Modifier.fillMaxWidth()) {
-                                SummaryLine("Athlete", name.ifBlank { "FitPulse Member" })
+                                val resolvedHeightCm = resolveHeightCm()
+                                val heightDisplay = if (heightUnit == "cm") {
+                                    "${resolvedHeightCm.roundToInt()} cm"
+                                } else {
+                                    "${heightFtStr.ifBlank { "0" }}'${heightInStr.ifBlank { "0" }}\" (${resolvedHeightCm.roundToInt()} cm)"
+                                }
+                                val resolvedWeightKg = resolveWeightKg()
+                                val weightDisplay = when {
+                                    resolvedWeightKg <= 0.0 -> "Not set"
+                                    weightUnit == "kg" -> "${String.format("%.1f", resolvedWeightKg).removeSuffix(".0")} kg"
+                                    else -> "${weightInputStr.ifBlank { "0" }} lbs (${String.format("%.1f", resolvedWeightKg)} kg)"
+                                }
+                                SummaryLine("Athlete", "${name.ifBlank { "FitPulse Member" }} • ${ageStr.ifBlank { "24" }} yrs")
+                                SummaryLine("Body Metrics", "$heightDisplay • $weightDisplay")
                                 SummaryLine("Experience", experience)
                                 SummaryLine("Goals", selectedGoals.joinToString(", ").ifBlank { "General fitness" })
                                 SummaryLine("Equipment", selectedEquipCategory)
@@ -902,17 +1122,30 @@ fun OnboardingWizardScreen(
                     validationError = null
                     if (step == 1) {
                         val ageVal = ageStr.toIntOrNull() ?: 0
-                        val heightVal = heightStr.toDoubleOrNull() ?: 0.0
+                        val heightValCm = resolveHeightCm()
+                        val weightValKg = resolveWeightKg()
                         if (name.trim().length < 2) {
                             validationError = "Please enter your name."
                             return@NeonPrimaryButton
                         }
                         if (ageVal !in 10..110) {
-                            validationError = "Please enter a valid age (10–110)."
+                            validationError = "Please enter a valid age in years (10–110)."
                             return@NeonPrimaryButton
                         }
-                        if (heightVal !in 90.0..250.0) {
-                            validationError = "Please enter a valid height in cm (90–250)."
+                        if (heightValCm !in 90.0..250.0) {
+                            validationError = if (heightUnit == "cm") {
+                                "Please enter a valid height in cm (90–250)."
+                            } else {
+                                "Please enter a valid height (3'0\" – 8'2\")."
+                            }
+                            return@NeonPrimaryButton
+                        }
+                        if (weightInputStr.isNotBlank() && weightValKg !in 25.0..300.0) {
+                            validationError = if (weightUnit == "kg") {
+                                "Please enter a valid weight in kg (25–300), or leave blank."
+                            } else {
+                                "Please enter a valid weight in lbs (55–660), or leave blank."
+                            }
                             return@NeonPrimaryButton
                         }
                     }
@@ -928,10 +1161,10 @@ fun OnboardingWizardScreen(
                         viewModel.completeOnboarding(
                             name = name.trim(),
                             age = ageStr.toIntOrNull() ?: 24,
-                            dob = dob.trim(),
+                            dob = user?.dateOfBirth ?: "",
                             biologicalSex = biologicalSex,
-                            heightCm = heightStr.toDoubleOrNull() ?: 175.0,
-                            weightKg = weightStr.toDoubleOrNull() ?: 0.0,
+                            heightCm = resolveHeightCm().takeIf { it > 0 } ?: 175.0,
+                            weightKg = resolveWeightKg(),
                             experience = experience,
                             preferencesList = selectedPrefs.toList(),
                             goalsList = selectedGoals.toList(),

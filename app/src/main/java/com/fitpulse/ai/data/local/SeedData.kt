@@ -21,29 +21,33 @@ object SeedData {
 
     val commercialGymEquipment = listOf(
         "Barbell & Power Rack",
-        "Flat / Incline Bench",
+        "Flat / Incline / Decline Bench",
         "Dumbbells (Full Rack)",
-        "Cable Crossover Machine",
-        "Lat Pulldown & Seated Row",
+        "Cable Crossover / Functional Trainer",
+        "Lat Pulldown & Seated Cable Row",
         "Leg Press Machine",
         "Smith Machine",
-        "Hack Squat / Leg Extension",
-        "Pec Deck / Chest Fly",
-        "Dip & Pull-Up Assist Station",
-        "Kettlebells",
+        "Hack Squat & Leg Extension / Curl",
+        "Pec Deck / Chest Fly Machine",
+        "Shoulder & Chest Press Machine",
+        "Assisted Dip & Pull-Up Station",
+        "Kettlebells & EZ Curl Bar",
         "Treadmill / Stationary Bike / Rower"
     )
 
     val localGymEquipment = listOf(
         "Standard Barbell & Plates",
-        "Flat & Incline Bench",
+        "Flat, Incline & Decline Bench",
         "Fixed / Adjustable Dumbbells",
-        "Pulley Lat Pulldown",
-        "Squat Stands",
-        "Leg Press / Leg Curl Bench",
-        "Pull-Up & Dip Bar",
-        "EZ Curl Bar",
-        "Weight Belt & Resistance Bands"
+        "Pulley Lat Pulldown & T-Bar Row",
+        "Squat Stand / Smith Rack",
+        "Leg Press & Leg Extension / Curl",
+        "Pec Deck / Butterfly Machine",
+        "Cable Pulley (Tricep / Face Pull)",
+        "Pull-Up, Chin-Up & Dip Stand",
+        "EZ Curl Bar & Preacher Bench",
+        "Ab Bench / Roman Chair & Twister",
+        "Stationary Bike / Manual Treadmill"
     )
 
     val foodCategories = listOf(

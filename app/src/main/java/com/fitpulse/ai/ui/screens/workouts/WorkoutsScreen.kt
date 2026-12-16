@@ -4,8 +4,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -581,21 +583,40 @@ fun ActiveWorkoutScreen(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Scrollable Current Exercise Details + Sets
+        // Scrollable Current Exercise Details + Sets (auto-scrolls to top on exercise change)
+        val exerciseListState = rememberLazyListState()
+        LaunchedEffect(workout.currentExerciseIndex) {
+            exerciseListState.animateScrollToItem(0)
+        }
+
         LazyColumn(
+            state = exerciseListState,
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                FitPulseCard(modifier = Modifier.fillMaxWidth()) {
-                    Row(horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                        TagBadge(text = currentEx.targetMuscle)
-                        Text(currentEx.previousBest, style = MaterialTheme.typography.labelSmall, color = colors.textSecondary)
+                AnimatedContent(
+                    targetState = workout.currentExerciseIndex,
+                    label = "activeExerciseHeader"
+                ) { exIdx ->
+                    val headerEx = workout.exercises.getOrElse(exIdx) { currentEx }
+                    FitPulseCard(highlightAccent = true, modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                TagBadge(text = "MOVE ${exIdx + 1}/${workout.exercises.size}")
+                                TagBadge(text = headerEx.targetMuscle)
+                            }
+                            Text(headerEx.previousBest, style = MaterialTheme.typography.labelSmall, color = colors.textSecondary)
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(headerEx.name, style = MaterialTheme.typography.headlineMedium, color = colors.textPrimary)
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(headerEx.instructions, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
                     }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(currentEx.name, style = MaterialTheme.typography.headlineMedium, color = colors.textPrimary)
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(currentEx.instructions, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
                 }
             }
 

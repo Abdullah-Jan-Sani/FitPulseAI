@@ -73,4 +73,18 @@ class HealthAndPoseTests {
         val straightAngle = PoseFormAnalyzer.calculateAngleCoords(-1.0, 0.0, 0.0, 0.0, 1.0, 0.0)
         assertEquals(180.0, straightAngle, 0.1)
     }
+
+    @Test
+    fun allDefaultExercisesMapToValidBiomechanicalFormProfiles() {
+        val exercises = com.fitpulse.ai.data.local.SeedData.defaultExercises()
+        assertTrue(exercises.size >= 40)
+        exercises.forEach { ex ->
+            val profile = com.fitpulse.ai.ai.ExerciseFormCatalog.profileFor(ex)
+            assertEquals(ex.id, profile.exerciseId)
+            assertTrue(profile.cameraInstruction.isNotBlank())
+            assertTrue(profile.goodFormCue.isNotBlank())
+            assertTrue(profile.postureCorrectionCue.isNotBlank())
+            assertTrue(profile.flexedAngleDeg < profile.extendedAngleDeg)
+        }
+    }
 }
