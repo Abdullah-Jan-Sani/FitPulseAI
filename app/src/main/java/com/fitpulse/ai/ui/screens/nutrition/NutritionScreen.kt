@@ -8,6 +8,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -24,6 +25,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -46,7 +48,7 @@ fun NutritionScreen(
 ) {
     val colors = FitPulseColors.current
     var selectedTab by remember(initialTab) { mutableIntStateOf(initialTab) }
-    val tabs = listOf("Diary", "AI Food Scan", "Hydration", "BMI & Energy")
+    val tabs = listOf("Diary", "AI Scan", "Hydration", "BMI")
 
     Column(
         modifier = Modifier
@@ -58,16 +60,40 @@ fun NutritionScreen(
             Text("Food diary, Pakistani & global database, AI photo scan, hydration & calculators", style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
         }
 
-        ScrollableTabRow(
-            selectedTabIndex = selectedTab,
-            containerColor = colors.bgSecondary,
-            contentColor = colors.accent,
-            edgePadding = 12.dp
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(colors.card)
+                .border(1.dp, colors.border, RoundedCornerShape(16.dp))
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             tabs.forEachIndexed { idx, label ->
-                Tab(selected = selectedTab == idx, onClick = { selectedTab = idx }, text = { Text(label) })
+                val active = selectedTab == idx
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (active) colors.accent else Color.Transparent)
+                        .clickable { selectedTab = idx }
+                        .padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontWeight = if (active) FontWeight.ExtraBold else FontWeight.SemiBold
+                        ),
+                        color = if (active) colors.onAccent else colors.textSecondary,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
             }
         }
+        Spacer(modifier = Modifier.height(6.dp))
 
         Box(modifier = Modifier.weight(1f)) {
             when (selectedTab) {
@@ -600,17 +626,36 @@ private fun AiFoodCaptureTab(viewModel: FitPulseViewModel) {
             FitPulseCard(modifier = Modifier.fillMaxWidth()) {
                 Text("Review & Confirm Meal Estimate", style = MaterialTheme.typography.titleMedium, color = colors.accent)
                 Spacer(modifier = Modifier.height(8.dp))
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(colors.bgSecondary)
+                        .border(1.dp, colors.border, RoundedCornerShape(14.dp))
+                        .padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     listOf("Breakfast", "Lunch", "Dinner", "Snacks").forEach { mt ->
-                        FilterChip(
-                            selected = selectedMealType == mt,
-                            onClick = { selectedMealType = mt },
-                            label = { Text(mt, maxLines = 1, softWrap = false) }
-                        )
+                        val active = selectedMealType == mt
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (active) colors.accent else Color.Transparent)
+                                .clickable { selectedMealType = mt }
+                                .padding(vertical = 9.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = mt,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = if (active) FontWeight.ExtraBold else FontWeight.SemiBold
+                                ),
+                                color = if (active) colors.onAccent else colors.textSecondary,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
                     }
                 }
                 Spacer(modifier = Modifier.height(8.dp))
@@ -690,28 +735,61 @@ private fun HydrationTrackerTab(viewModel: FitPulseViewModel) {
 
         item {
             FitPulseCard(highlightAccent = true, modifier = Modifier.fillMaxWidth()) {
+                val pct = ((todayWater * 100) / targetMl).coerceIn(0, 100)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.WaterDrop, contentDescription = null, tint = HydrationBlue, modifier = Modifier.size(20.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Daily Hydration", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = colors.textPrimary)
+                    }
+                    TagBadge(text = "$pct% GOAL", color = HydrationBlue)
+                }
+                Spacer(modifier = Modifier.height(14.dp))
+                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     AnimatedCircularRing(
                         progress = (todayWater / targetMl.toFloat()).coerceIn(0f, 1f),
-                        centerLabel = "${todayWater}ml",
-                        centerSubLabel = "of ${targetMl}ml",
+                        centerLabel = "${todayWater} ml",
+                        centerSubLabel = "of ${targetMl} ml",
                         ringColor = HydrationBlue,
-                        size = 116.dp
+                        size = 132.dp
                     )
-                    Spacer(modifier = Modifier.width(16.dp))
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Quick Add Water", style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilledTonalButton(onClick = { viewModel.logWater(250) }, modifier = Modifier.weight(1f)) { Text("+250") }
-                            FilledTonalButton(onClick = { viewModel.logWater(500) }, modifier = Modifier.weight(1f)) { Text("+500") }
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilledTonalButton(onClick = { viewModel.logWater(150) }, modifier = Modifier.weight(1f)) { Text("+150") }
-                            FilledTonalButton(onClick = { viewModel.logWater(750) }, modifier = Modifier.weight(1f)) { Text("+750") }
+                }
+                Spacer(modifier = Modifier.height(16.dp))
+                Text("Quick Add Water", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = colors.textSecondary)
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf(150, 250, 500, 750).forEach { ml ->
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(HydrationBlue.copy(alpha = 0.14f))
+                                .border(1.dp, HydrationBlue.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+                                .clickable { viewModel.logWater(ml) }
+                                .padding(vertical = 10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = "+$ml",
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
+                                color = HydrationBlue,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                            Text(
+                                text = "ml",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.textSecondary,
+                                maxLines = 1,
+                                softWrap = false
+                            )
                         }
                     }
                 }
@@ -838,26 +916,99 @@ private fun BmiAndEnergyTab(viewModel: FitPulseViewModel) {
     ) {
         // Shared Inputs
         item {
-            FitPulseCard(modifier = Modifier.fillMaxWidth()) {
-                Text("Body Metrics Inputs", style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = heightStr, onValueChange = { heightStr = it.filter { c -> c.isDigit() || c == '.' } }, label = { Text("Height (cm)") }, singleLine = true, modifier = Modifier.weight(1f))
-                    OutlinedTextField(value = weightStr, onValueChange = { weightStr = it.filter { c -> c.isDigit() || c == '.' } }, label = { Text("Weight (kg)") }, singleLine = true, modifier = Modifier.weight(1f))
-                    OutlinedTextField(value = ageStr, onValueChange = { ageStr = it.filter { c -> c.isDigit() } }, label = { Text("Age") }, singleLine = true, modifier = Modifier.weight(0.8f))
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                FlowRow(
+            FitPulseCard(highlightAccent = true, modifier = Modifier.fillMaxWidth()) {
+                val fieldColors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = colors.accent,
+                    unfocusedBorderColor = colors.border,
+                    focusedLabelColor = colors.accent,
+                    unfocusedLabelColor = colors.textSecondary,
+                    focusedContainerColor = colors.bgSecondary,
+                    unfocusedContainerColor = colors.bgSecondary
+                )
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    listOf("Male", "Female", "Prefer not to say").forEach { opt ->
-                        FilterChip(
-                            selected = sex == opt,
-                            onClick = { sex = opt },
-                            label = { Text(opt, maxLines = 1, softWrap = false) }
-                        )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(colors.accent.copy(alpha = 0.16f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Rounded.MonitorWeight, contentDescription = null, tint = colors.accent, modifier = Modifier.size(18.dp))
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text("Body Metrics", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = colors.textPrimary)
+                    }
+                    TagBadge(text = "LIVE CALC")
+                }
+                Spacer(modifier = Modifier.height(14.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = heightStr,
+                        onValueChange = { heightStr = it.filter { c -> c.isDigit() || c == '.' } },
+                        label = { Text("Height (cm)", maxLines = 1) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        colors = fieldColors,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedTextField(
+                        value = weightStr,
+                        onValueChange = { weightStr = it.filter { c -> c.isDigit() || c == '.' } },
+                        label = { Text("Weight (kg)", maxLines = 1) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        colors = fieldColors,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedTextField(
+                        value = ageStr,
+                        onValueChange = { ageStr = it.filter { c -> c.isDigit() } },
+                        label = { Text("Age", maxLines = 1) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        colors = fieldColors,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(0.78f)
+                    )
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(colors.bgSecondary)
+                        .border(1.dp, colors.border, RoundedCornerShape(14.dp))
+                        .padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    listOf("Male" to "Male", "Female" to "Female", "Prefer not to say" to "Neutral").forEach { (value, display) ->
+                        val active = sex == value
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (active) colors.accent else Color.Transparent)
+                                .clickable { sex = value }
+                                .padding(vertical = 10.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = display,
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontWeight = if (active) FontWeight.ExtraBold else FontWeight.SemiBold
+                                ),
+                                color = if (active) colors.onAccent else colors.textSecondary,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
                     }
                 }
             }

@@ -54,9 +54,8 @@ class FitPulseRepository(
     val activeUidFlow: Flow<String?> = context.sessionDataStore.data.map { it[KEY_ACTIVE_UID] }
 
     suspend fun initializeSeedDataAndKeys() {
-        if (dao.countGlobalExercises() == 0) {
-            dao.insertExercises(SeedData.defaultExercises())
-        }
+        // Always upsert global exercises so newly added muscle groups (Biceps, Triceps, Forearms) apply on existing installs.
+        dao.insertExercises(SeedData.defaultExercises())
         if (dao.countGlobalFoodItems() == 0) {
             dao.insertFoodItems(SeedData.defaultFoodItems())
         }
@@ -551,7 +550,7 @@ class FitPulseRepository(
                 userId = uid,
                 title = "Upper Body Strength Foundation [Demo]",
                 description = "Balanced chest, back, and shoulder compound workout.",
-                targetMusclesCsv = "Chest,Back,Shoulders,Arms",
+                targetMusclesCsv = "Chest,Back,Shoulders,Biceps,Triceps",
                 difficulty = "Intermediate",
                 estimatedDurationMin = 42,
                 isAiGenerated = true,
@@ -560,7 +559,7 @@ class FitPulseRepository(
                         RoutineExerciseItem("ex_pushup", "Standard Push-Up", "Chest", 3, "12-15", 60, "Bodyweight"),
                         RoutineExerciseItem("ex_db_row", "Single-Arm Dumbbell Row", "Back", 3, "10-12", 60, "Dumbbells"),
                         RoutineExerciseItem("ex_db_ohp", "Seated Dumbbell Shoulder Press", "Shoulders", 3, "10", 75, "Dumbbells"),
-                        RoutineExerciseItem("ex_db_curl", "Alternating Dumbbell Bicep Curl", "Arms", 3, "12", 45, "Dumbbells")
+                        RoutineExerciseItem("ex_db_curl", "Alternating Dumbbell Bicep Curl", "Biceps", 3, "12", 45, "Dumbbells")
                     )
                 )
             ),

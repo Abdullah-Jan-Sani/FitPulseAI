@@ -1,5 +1,6 @@
 package com.fitpulse.ai.ui.components
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -10,34 +11,51 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -50,6 +68,9 @@ import com.fitpulse.ai.ui.theme.FitPulseBorderDark
 import com.fitpulse.ai.ui.theme.FitPulseColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
  * Custom animated vector logo for FITPULSE AI.
@@ -66,10 +87,10 @@ fun FitPulseLogo(
     val infiniteTransition = rememberInfiniteTransition(label = "logoGlow")
     val glowAlpha by if (animateGlow) {
         infiniteTransition.animateFloat(
-            initialValue = 0.14f,
-            targetValue = 0.34f,
+            initialValue = 0.16f,
+            targetValue = 0.38f,
             animationSpec = infiniteRepeatable(
-                animation = tween(1800, easing = FastOutSlowInEasing),
+                animation = tween(1600, easing = FastOutSlowInEasing),
                 repeatMode = RepeatMode.Reverse
             ),
             label = "glowAlpha"
@@ -84,14 +105,14 @@ fun FitPulseLogo(
         val cx = w / 2f
         val cy = h / 2f
 
-        // Subtle radial neon glow behind crest
+        // Layered radial neon glow behind crest
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(colors.accent.copy(alpha = glowAlpha), Color.Transparent),
                 center = Offset(cx, cy),
-                radius = w * 0.56f
+                radius = w * 0.62f
             ),
-            radius = w * 0.56f,
+            radius = w * 0.62f,
             center = Offset(cx, cy)
         )
 
@@ -108,6 +129,11 @@ fun FitPulseLogo(
         drawPath(
             path = hexPath,
             color = if (colors.isDark) FitPulseBgSecondaryDark else colors.card
+        )
+        drawPath(
+            path = hexPath,
+            color = colors.accent.copy(alpha = 0.28f),
+            style = Stroke(width = w * 0.068f, join = StrokeJoin.Round)
         )
         drawPath(
             path = hexPath,
@@ -151,9 +177,9 @@ fun FitPulseLogo(
         // Glow stroke under wave
         drawPath(
             path = animatedPath,
-            color = colors.accent.copy(alpha = 0.32f),
+            color = colors.accent.copy(alpha = 0.38f),
             style = Stroke(
-                width = w * 0.085f,
+                width = w * 0.09f,
                 cap = StrokeCap.Round,
                 join = StrokeJoin.Round
             )
@@ -170,8 +196,13 @@ fun FitPulseLogo(
             )
         )
 
-        // AI Spark Node at peak when wave reaches it
+        // Bright peak spark node when wave reaches the apex
         if (pulseProgress > 0.62f) {
+            drawCircle(
+                color = colors.accent.copy(alpha = 0.45f),
+                radius = w * 0.068f,
+                center = Offset(w * 0.55f, h * 0.29f)
+            )
             drawCircle(
                 color = Color.White,
                 radius = w * 0.032f,
@@ -181,35 +212,102 @@ fun FitPulseLogo(
     }
 }
 
+private data class FloatingSpark(
+    val xFraction: Float,
+    val yFraction: Float,
+    val radiusDp: Float,
+    val phaseOffset: Float,
+    val speed: Float
+)
+
 /**
- * Full-screen animated Splash Screen for FITPULSE AI.
- * Animates expanding pulse rings, crest spring-in, ECG trace, title, and tagline.
+ * Full-screen cinematic animated Splash Screen for FITPULSE AI.
+ * Features a biometric grid, floating neon sparks, counter-rotating HUD rings,
+ * triple sonar shockwaves, full-width ECG laser sweep, kinetic title reveal,
+ * and a live bottom boot telemetry bar.
  */
 @Composable
 fun AnimatedSplashScreen(
     onSplashFinished: () -> Unit
 ) {
-    val logoScale = remember { Animatable(0.55f) }
+    val logoScale = remember { Animatable(0.42f) }
     val logoAlpha = remember { Animatable(0f) }
     val pulseTrace = remember { Animatable(0f) }
-    val textAlpha = remember { Animatable(0f) }
+    val laserSweep = remember { Animatable(0f) }
+    val burstAlpha = remember { Animatable(0f) }
+    val titleAlpha = remember { Animatable(0f) }
+    val titleOffsetY = remember { Animatable(24f) }
     val subtitleAlpha = remember { Animatable(0f) }
+    val bootProgress = remember { Animatable(0f) }
+    var statusIndex by remember { mutableIntStateOf(0) }
 
-    val infiniteTransition = rememberInfiniteTransition(label = "splashRings")
-    val ringExpand by infiniteTransition.animateFloat(
-        initialValue = 0.75f,
-        targetValue = 1.45f,
+    val bootStatuses = remember {
+        listOf(
+            "INITIALIZING BIOMETRICS",
+            "CALIBRATING AI COACH",
+            "LOADING WORKOUT ENGINE",
+            "READY TO TRAIN"
+        )
+    }
+
+    val sparks = remember {
+        listOf(
+            FloatingSpark(0.12f, 0.22f, 2.2f, 0.0f, 1.0f),
+            FloatingSpark(0.86f, 0.19f, 2.6f, 0.4f, 0.8f),
+            FloatingSpark(0.24f, 0.72f, 1.8f, 0.8f, 1.2f),
+            FloatingSpark(0.78f, 0.68f, 2.4f, 1.1f, 0.9f),
+            FloatingSpark(0.08f, 0.54f, 1.6f, 1.6f, 1.1f),
+            FloatingSpark(0.92f, 0.47f, 2.0f, 2.0f, 1.0f),
+            FloatingSpark(0.32f, 0.16f, 1.5f, 2.5f, 1.3f),
+            FloatingSpark(0.68f, 0.82f, 2.1f, 3.0f, 0.85f),
+            FloatingSpark(0.18f, 0.84f, 1.7f, 3.6f, 1.05f),
+            FloatingSpark(0.84f, 0.34f, 1.9f, 4.1f, 1.15f),
+            FloatingSpark(0.42f, 0.88f, 1.5f, 4.7f, 0.95f),
+            FloatingSpark(0.58f, 0.12f, 2.0f, 5.2f, 1.1f)
+        )
+    }
+
+    val infiniteTransition = rememberInfiniteTransition(label = "splashHud")
+    val outerAngle by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
         animationSpec = infiniteRepeatable(
-            animation = tween(1900, easing = LinearEasing),
+            animation = tween(9000, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
-        label = "ringExpand"
+        label = "outerAngle"
+    )
+    val innerAngle by infiniteTransition.animateFloat(
+        initialValue = 360f,
+        targetValue = 0f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(6500, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "innerAngle"
+    )
+    val sonarPhase by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(2100, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "sonarPhase"
+    )
+    val sparkPhase by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = (2f * PI).toFloat(),
+        animationSpec = infiniteRepeatable(
+            animation = tween(4200, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "sparkPhase"
     )
 
     LaunchedEffect(Unit) {
-        launch {
-            logoAlpha.animateTo(1f, tween(420))
-        }
+        launch { bootProgress.animateTo(1f, tween(2300, easing = FastOutSlowInEasing)) }
+        launch { logoAlpha.animateTo(1f, tween(380)) }
         launch {
             logoScale.animateTo(
                 targetValue = 1f,
@@ -219,76 +317,339 @@ fun AnimatedSplashScreen(
                 )
             )
         }
-        delay(240)
-        pulseTrace.animateTo(1f, tween(850, easing = FastOutSlowInEasing))
+        launch { laserSweep.animateTo(1f, tween(1100, easing = FastOutSlowInEasing)) }
+
+        delay(180)
+        statusIndex = 1
+        pulseTrace.animateTo(1f, tween(760, easing = FastOutSlowInEasing))
+
+        // Quick neon peak flash right as ECG hits apex
         launch {
-            textAlpha.animateTo(1f, tween(450))
+            burstAlpha.animateTo(0.55f, tween(120))
+            burstAlpha.animateTo(0f, tween(500, easing = FastOutSlowInEasing))
         }
-        delay(220)
-        subtitleAlpha.animateTo(1f, tween(450))
-        delay(700)
+
+        launch {
+            titleAlpha.animateTo(1f, tween(420))
+        }
+        launch {
+            titleOffsetY.animateTo(0f, spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow))
+        }
+
+        delay(260)
+        statusIndex = 2
+        subtitleAlpha.animateTo(1f, tween(420))
+
+        delay(560)
+        statusIndex = 3
+        delay(420)
         onSplashFinished()
     }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(FitPulseBgDark),
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        Color(0xFF06090B),
+                        FitPulseBgDark,
+                        Color(0xFF070E0A)
+                    )
+                )
+            ),
         contentAlignment = Alignment.Center
     ) {
-        // Subtle expanding telemetry rings
-        Canvas(modifier = Modifier.size(280.dp)) {
-            val center = Offset(size.width / 2f, size.height / 2f)
-            val baseRadius = size.minDimension * 0.34f
-            val alpha1 = (1.45f - ringExpand).coerceIn(0f, 1f) * 0.26f
+        // 1. Subtle Biometric Grid + Ambient Neon Spotlight + Floating Sparks
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            val center = Offset(w / 2f, h * 0.44f)
+
+            // Radial ambient glow behind crest
             drawCircle(
-                color = FitPulseAccent.copy(alpha = alpha1),
-                radius = baseRadius * ringExpand,
-                center = center,
-                style = Stroke(width = 2.dp.toPx())
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        FitPulseAccent.copy(alpha = 0.14f + burstAlpha.value * 0.35f),
+                        Color.Transparent
+                    ),
+                    center = center,
+                    radius = w * 0.78f
+                ),
+                radius = w * 0.78f,
+                center = center
             )
-            drawCircle(
-                color = FitPulseBorderDark.copy(alpha = 0.35f),
-                radius = baseRadius * 0.95f,
-                center = center,
-                style = Stroke(width = 1.dp.toPx())
+
+            // Ultra-subtle telemetry grid
+            val step = 38.dp.toPx()
+            val gridColor = FitPulseBorderDark.copy(alpha = 0.18f)
+            var x = 0f
+            while (x <= w) {
+                drawLine(gridColor, Offset(x, 0f), Offset(x, h), strokeWidth = 0.8f)
+                x += step
+            }
+            var y = 0f
+            while (y <= h) {
+                drawLine(gridColor, Offset(0f, y), Offset(w, y), strokeWidth = 0.8f)
+                y += step
+            }
+
+            // Drifting neon sparks
+            sparks.forEach { sp ->
+                val driftY = sin(sparkPhase * sp.speed + sp.phaseOffset) * 14.dp.toPx()
+                val driftX = cos(sparkPhase * sp.speed + sp.phaseOffset) * 6.dp.toPx()
+                val alpha = (0.25f + 0.55f * ((sin(sparkPhase + sp.phaseOffset) + 1f) / 2f))
+                drawCircle(
+                    color = FitPulseAccent.copy(alpha = alpha),
+                    radius = sp.radiusDp.dp.toPx(),
+                    center = Offset(w * sp.xFraction + driftX, h * sp.yFraction + driftY)
+                )
+            }
+
+            // Full-width horizontal ECG laser sweep behind crest
+            val sweepY = h * 0.44f
+            val ecgPath = Path().apply {
+                moveTo(0f, sweepY)
+                lineTo(w * 0.18f, sweepY)
+                lineTo(w * 0.24f, sweepY - 20.dp.toPx())
+                lineTo(w * 0.28f, sweepY + 14.dp.toPx())
+                lineTo(w * 0.34f, sweepY)
+                lineTo(w * 0.66f, sweepY)
+                lineTo(w * 0.72f, sweepY - 22.dp.toPx())
+                lineTo(w * 0.76f, sweepY + 18.dp.toPx())
+                lineTo(w * 0.82f, sweepY)
+                lineTo(w, sweepY)
+            }
+            val pm = PathMeasure()
+            pm.setPath(ecgPath, false)
+            val drawn = Path()
+            val len = pm.length * laserSweep.value.coerceIn(0f, 1f)
+            pm.getSegment(0f, len, drawn, true)
+            drawPath(
+                path = drawn,
+                color = FitPulseAccent.copy(alpha = 0.22f),
+                style = Stroke(width = 6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
             )
+            drawPath(
+                path = drawn,
+                color = FitPulseAccent.copy(alpha = 0.68f),
+                style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+            )
+            if (laserSweep.value in 0.02f..0.98f) {
+                val tip = pm.getPosition(len)
+                drawCircle(color = Color.White, radius = 3.2.dp.toPx(), center = tip)
+            }
         }
 
+        // 2. Center Crest + Counter-Rotating HUD Rings + Triple Sonar Shockwaves
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
-            modifier = Modifier.padding(horizontal = 32.dp)
+            modifier = Modifier
+                .padding(horizontal = 28.dp)
+                .offset(y = (-24).dp)
         ) {
-            FitPulseLogo(
-                size = 132.dp,
-                pulseProgress = pulseTrace.value,
+            Box(
+                modifier = Modifier.size(260.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val c = Offset(size.width / 2f, size.height / 2f)
+                    val baseR = size.minDimension * 0.34f
+
+                    // Triple staggered sonar waves
+                    listOf(0f, 0.33f, 0.66f).forEach { offset ->
+                        val p = (sonarPhase + offset) % 1f
+                        val r = baseR * (0.85f + p * 0.65f)
+                        val a = (1f - p) * 0.26f
+                        drawCircle(
+                            color = FitPulseAccent.copy(alpha = a),
+                            radius = r,
+                            center = c,
+                            style = Stroke(width = 1.5.dp.toPx())
+                        )
+                    }
+
+                    // Counter-rotating outer segmented arc ring
+                    rotate(outerAngle, pivot = c) {
+                        val arcSize = Size(baseR * 2.28f, baseR * 2.28f)
+                        val tl = Offset(c.x - arcSize.width / 2f, c.y - arcSize.height / 2f)
+                        drawArc(
+                            color = FitPulseAccent.copy(alpha = 0.65f),
+                            startAngle = 0f,
+                            sweepAngle = 68f,
+                            useCenter = false,
+                            topLeft = tl,
+                            size = arcSize,
+                            style = Stroke(width = 2.4.dp.toPx(), cap = StrokeCap.Round)
+                        )
+                        drawArc(
+                            color = FitPulseAccent.copy(alpha = 0.35f),
+                            startAngle = 120f,
+                            sweepAngle = 52f,
+                            useCenter = false,
+                            topLeft = tl,
+                            size = arcSize,
+                            style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
+                        )
+                        drawArc(
+                            color = Color.White.copy(alpha = 0.45f),
+                            startAngle = 220f,
+                            sweepAngle = 36f,
+                            useCenter = false,
+                            topLeft = tl,
+                            size = arcSize,
+                            style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
+                        )
+                    }
+
+                    // Inner dashed spinning ring
+                    rotate(innerAngle, pivot = c) {
+                        drawCircle(
+                            color = FitPulseBorderDark.copy(alpha = 0.7f),
+                            radius = baseR * 0.96f,
+                            center = c,
+                            style = Stroke(
+                                width = 1.4.dp.toPx(),
+                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 10f))
+                            )
+                        )
+                    }
+
+                    // Peak energy flash burst
+                    if (burstAlpha.value > 0.01f) {
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(Color.White.copy(alpha = burstAlpha.value), Color.Transparent),
+                                center = c,
+                                radius = baseR * 1.4f
+                            ),
+                            radius = baseR * 1.4f,
+                            center = c
+                        )
+                    }
+                }
+
+                FitPulseLogo(
+                    size = 136.dp,
+                    pulseProgress = pulseTrace.value,
+                    modifier = Modifier
+                        .scale(logoScale.value)
+                        .alpha(logoAlpha.value)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // Kinetic Title: FITPULSE + neon AI pill badge
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
                 modifier = Modifier
-                    .scale(logoScale.value)
-                    .alpha(logoAlpha.value)
-            )
+                    .alpha(titleAlpha.value)
+                    .offset(y = titleOffsetY.value.dp)
+            ) {
+                Text(
+                    text = "FITPULSE",
+                    style = MaterialTheme.typography.displaySmall.copy(
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 4.sp
+                    ),
+                    color = Color.White
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(FitPulseAccent)
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = "AI",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = 1.5.sp
+                        ),
+                        color = FitPulseBgDark
+                    )
+                }
+            }
 
-            Spacer(modifier = Modifier.height(26.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             Text(
-                text = "FITPULSE AI",
-                style = MaterialTheme.typography.displaySmall.copy(
-                    fontWeight = FontWeight.Black,
-                    letterSpacing = 3.sp
+                text = "TRAIN SMARTER  •  RECOVER BETTER  •  STAY CONSISTENT",
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.4.sp
                 ),
-                color = Color.White,
-                modifier = Modifier.alpha(textAlpha.value)
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = "Train Smarter. Recover Better. Stay Consistent.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = FitPulseAccent,
+                color = FitPulseAccent.copy(alpha = 0.92f),
                 textAlign = TextAlign.Center,
                 modifier = Modifier.alpha(subtitleAlpha.value)
             )
+        }
+
+        // 3. Bottom Live Telemetry Boot Bar
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(horizontal = 42.dp, vertical = 44.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(7.dp)
+                        .clip(CircleShape)
+                        .background(FitPulseAccent)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                AnimatedContent(
+                    targetState = bootStatuses[statusIndex],
+                    transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(180)) },
+                    label = "bootStatusText"
+                ) { status ->
+                    Text(
+                        text = status,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.6.sp
+                        ),
+                        color = Color.White.copy(alpha = 0.78f)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(FitPulseBorderDark.copy(alpha = 0.55f))
+                    .border(0.5.dp, FitPulseAccent.copy(alpha = 0.25f), RoundedCornerShape(50))
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(bootProgress.value.coerceIn(0f, 1f))
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(50))
+                        .background(
+                            Brush.horizontalGradient(
+                                colors = listOf(
+                                    FitPulseAccent.copy(alpha = 0.65f),
+                                    FitPulseAccent,
+                                    Color.White
+                                )
+                            )
+                        )
+                )
+            }
         }
     }
 }

@@ -60,7 +60,9 @@ private val MuscleCatalog = listOf(
     MuscleMeta("Chest", "Pecs & Push", Icons.Rounded.FitnessCenter),
     MuscleMeta("Back", "Lats & Traps", Icons.Rounded.Shield),
     MuscleMeta("Shoulders", "Delts & Overhead", Icons.Rounded.KeyboardDoubleArrowUp),
-    MuscleMeta("Arms", "Biceps & Triceps", Icons.Rounded.Bolt),
+    MuscleMeta("Biceps", "Curls & Peak", Icons.Rounded.Bolt),
+    MuscleMeta("Triceps", "Push & Lockout", Icons.Rounded.OfflineBolt),
+    MuscleMeta("Forearms", "Grip & Wrists", Icons.Rounded.PanTool),
     MuscleMeta("Legs", "Quads, Glutes & Hams", Icons.AutoMirrored.Rounded.DirectionsRun),
     MuscleMeta("Core", "Abs & Stability", Icons.Rounded.CenterFocusStrong),
     MuscleMeta("Cardio", "Stamina & Conditioning", Icons.Rounded.LocalFireDepartment),
@@ -68,9 +70,10 @@ private val MuscleCatalog = listOf(
 )
 
 private val SplitPresets = listOf(
-    "Push Split" to listOf("Chest", "Shoulders", "Arms"),
-    "Pull Split" to listOf("Back", "Arms"),
-    "Upper Body" to listOf("Chest", "Back", "Shoulders", "Arms"),
+    "Push Split" to listOf("Chest", "Shoulders", "Triceps"),
+    "Pull Split" to listOf("Back", "Biceps", "Forearms"),
+    "Arms Day" to listOf("Biceps", "Triceps", "Forearms"),
+    "Upper Body" to listOf("Chest", "Back", "Shoulders", "Biceps", "Triceps"),
     "Lower & Core" to listOf("Legs", "Core"),
     "Full Body" to listOf("Chest", "Back", "Legs", "Core")
 )
@@ -99,7 +102,7 @@ fun StartWorkoutGuidedWizardDialog(
 
     // Step 2: Target Body Parts
     var selectionMode by remember { mutableStateOf("Multiple") }
-    val selectedParts = remember { mutableStateListOf("Chest", "Arms") }
+    val selectedParts = remember { mutableStateListOf("Chest", "Triceps") }
 
     // Step 3: Exercise Loadout
     var equipFilter by remember { mutableStateOf("All") }
@@ -110,9 +113,9 @@ fun StartWorkoutGuidedWizardDialog(
                 "Bodyweight" -> ex.equipment.contains("Bodyweight", ignoreCase = true)
                 "Dumbbells" -> ex.equipment.contains("Dumbbell", ignoreCase = true)
                 "My Gym" -> ex.equipment.contains("Gym", ignoreCase = true) ||
-                    ex.equipment.equals(defaultEquipment, ignoreCase = true) ||
-                    ex.equipment.contains("Dumbbell", ignoreCase = true) ||
-                    ex.equipment.contains("Bodyweight", ignoreCase = true)
+                        ex.equipment.equals(defaultEquipment, ignoreCase = true) ||
+                        ex.equipment.contains("Dumbbell", ignoreCase = true) ||
+                        ex.equipment.contains("Bodyweight", ignoreCase = true)
                 else -> true
             }
             partMatch && eqMatch
@@ -189,7 +192,7 @@ fun StartWorkoutGuidedWizardDialog(
                         name = ex.name,
                         targetMuscle = ex.muscleGroup,
                         sets = if (readinessScore < 55) 2 else 3,
-                        reps = if (ex.name.contains("Plank", true) || ex.name.contains("Stretch", true)) "40 sec" else "10-12",
+                        reps = if (ex.name.contains("Plank", true) || ex.name.contains("Stretch", true) || ex.name.contains("Hang", true) || ex.name.contains("Walk", true)) "40 sec" else "10-12",
                         restSeconds = 60,
                         equipment = ex.equipment,
                         instructions = ex.instructions,
@@ -720,7 +723,7 @@ private fun TargetMuscleStepBody(
         }
     }
 
-    // 2-Column Rich Muscle Zone Grid Cards
+    // 2-Column Rich Muscle Zone Grid Cards (10 zones = even 2x5 grid)
     MuscleCatalog.chunked(2).forEach { rowPair ->
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -836,7 +839,9 @@ private fun AthleteMuscleHeatmapCanvas(
     val hasChest = selectedParts.any { it.equals("Chest", true) }
     val hasBack = selectedParts.any { it.equals("Back", true) }
     val hasShoulders = selectedParts.any { it.equals("Shoulders", true) }
-    val hasArms = selectedParts.any { it.equals("Arms", true) }
+    val hasBiceps = selectedParts.any { it.equals("Biceps", true) }
+    val hasTriceps = selectedParts.any { it.equals("Triceps", true) }
+    val hasForearms = selectedParts.any { it.equals("Forearms", true) }
     val hasCore = selectedParts.any { it.equals("Core", true) }
     val hasLegs = selectedParts.any { it.equals("Legs", true) }
     val hasFullAura = selectedParts.any { it.equals("Cardio", true) || it.equals("Mobility", true) }
@@ -904,20 +909,58 @@ private fun AthleteMuscleHeatmapCanvas(
             cornerRadius = CornerRadius(8f, 8f)
         )
 
-        // Arms (Left & Right)
-        val armColor = if (hasArms || hasFullAura) accentColor else inactive
+        // Upper Arms (Biceps inner / Triceps outer contour)
+        val upperArmColor = when {
+            hasBiceps || hasTriceps || hasFullAura -> accentColor
+            else -> inactive
+        }
         drawLine(
-            color = armColor,
+            color = upperArmColor,
             start = Offset(cx - w * 0.26f, h * 0.27f),
-            end = Offset(cx - w * 0.33f, h * 0.52f),
+            end = Offset(cx - w * 0.30f, h * 0.40f),
             strokeWidth = w * 0.10f,
             cap = StrokeCap.Round
         )
         drawLine(
-            color = armColor,
+            color = upperArmColor,
             start = Offset(cx + w * 0.26f, h * 0.27f),
-            end = Offset(cx + w * 0.33f, h * 0.52f),
+            end = Offset(cx + w * 0.30f, h * 0.40f),
             strokeWidth = w * 0.10f,
+            cap = StrokeCap.Round
+        )
+
+        // Triceps outer glow ring when specifically selected
+        if (hasTriceps) {
+            drawLine(
+                color = accentColor.copy(alpha = 0.45f),
+                start = Offset(cx - w * 0.32f, h * 0.28f),
+                end = Offset(cx - w * 0.35f, h * 0.39f),
+                strokeWidth = w * 0.04f,
+                cap = StrokeCap.Round
+            )
+            drawLine(
+                color = accentColor.copy(alpha = 0.45f),
+                start = Offset(cx + w * 0.32f, h * 0.28f),
+                end = Offset(cx + w * 0.35f, h * 0.39f),
+                strokeWidth = w * 0.04f,
+                cap = StrokeCap.Round
+            )
+        }
+
+        // Forearms (Lower Arm segment)
+        val forearmColor = if (hasForearms || hasFullAura) accentColor else inactive
+        drawLine(
+            color = forearmColor,
+            start = Offset(cx - w * 0.31f, h * 0.44f),
+            end = Offset(cx - w * 0.35f, h * 0.56f),
+            strokeWidth = w * 0.08f,
+            cap = StrokeCap.Round
+        )
+        drawLine(
+            color = forearmColor,
+            start = Offset(cx + w * 0.31f, h * 0.44f),
+            end = Offset(cx + w * 0.35f, h * 0.56f),
+            strokeWidth = w * 0.08f,
             cap = StrokeCap.Round
         )
 

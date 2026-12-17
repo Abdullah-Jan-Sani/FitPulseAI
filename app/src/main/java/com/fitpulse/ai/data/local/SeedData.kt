@@ -16,38 +16,34 @@ data class SkillNode(
 object SeedData {
 
     val bodyParts = listOf(
-        "Chest", "Back", "Shoulders", "Arms", "Legs", "Core", "Cardio", "Mobility"
+        "Chest", "Back", "Shoulders", "Biceps", "Triceps", "Forearms", "Legs", "Core", "Cardio", "Mobility"
     )
 
     val commercialGymEquipment = listOf(
         "Barbell & Power Rack",
-        "Flat / Incline / Decline Bench",
+        "Flat / Incline Bench",
         "Dumbbells (Full Rack)",
-        "Cable Crossover / Functional Trainer",
-        "Lat Pulldown & Seated Cable Row",
+        "Cable Crossover Machine",
+        "Lat Pulldown & Seated Row",
         "Leg Press Machine",
         "Smith Machine",
-        "Hack Squat & Leg Extension / Curl",
-        "Pec Deck / Chest Fly Machine",
-        "Shoulder & Chest Press Machine",
-        "Assisted Dip & Pull-Up Station",
-        "Kettlebells & EZ Curl Bar",
+        "Hack Squat / Leg Extension",
+        "Pec Deck / Chest Fly",
+        "Dip & Pull-Up Assist Station",
+        "Kettlebells",
         "Treadmill / Stationary Bike / Rower"
     )
 
     val localGymEquipment = listOf(
         "Standard Barbell & Plates",
-        "Flat, Incline & Decline Bench",
+        "Flat & Incline Bench",
         "Fixed / Adjustable Dumbbells",
-        "Pulley Lat Pulldown & T-Bar Row",
-        "Squat Stand / Smith Rack",
-        "Leg Press & Leg Extension / Curl",
-        "Pec Deck / Butterfly Machine",
-        "Cable Pulley (Tricep / Face Pull)",
-        "Pull-Up, Chin-Up & Dip Stand",
-        "EZ Curl Bar & Preacher Bench",
-        "Ab Bench / Roman Chair & Twister",
-        "Stationary Bike / Manual Treadmill"
+        "Pulley Lat Pulldown",
+        "Squat Stands",
+        "Leg Press / Leg Curl Bench",
+        "Pull-Up & Dip Bar",
+        "EZ Curl Bar",
+        "Weight Belt & Resistance Bands"
     )
 
     val foodCategories = listOf(
@@ -280,12 +276,12 @@ object SeedData {
             progressionTip = "Prioritize clean rear-delt squeeze and shoulder health over heavy weight."
         ),
 
-        // ARMS
+        // BICEPS
         ExerciseEntity(
             id = "ex_db_curl",
             name = "Alternating Dumbbell Bicep Curl",
-            muscleGroup = "Arms",
-            secondaryMuscles = "Biceps, Forearms",
+            muscleGroup = "Biceps",
+            secondaryMuscles = "Brachialis, Forearms",
             equipment = "Dumbbells",
             difficulty = "Beginner",
             instructions = "Keep elbows pinned softly to your ribs, curl one dumbbell upward while rotating palm up, squeeze at the top, and lower slowly.",
@@ -295,8 +291,8 @@ object SeedData {
         ExerciseEntity(
             id = "ex_ez_curl",
             name = "EZ-Bar Bicep Curl",
-            muscleGroup = "Arms",
-            secondaryMuscles = "Biceps, Brachialis",
+            muscleGroup = "Biceps",
+            secondaryMuscles = "Brachialis, Forearms",
             equipment = "Local Gym",
             specificMachine = "EZ Curl Bar",
             difficulty = "Beginner",
@@ -307,19 +303,55 @@ object SeedData {
         ExerciseEntity(
             id = "ex_hammer_curl",
             name = "Dumbbell Hammer Curl",
-            muscleGroup = "Arms",
+            muscleGroup = "Biceps",
             secondaryMuscles = "Brachialis, Forearms, Grip",
             equipment = "Dumbbells",
             difficulty = "Beginner",
             instructions = "Hold dumbbells with neutral palms facing each other, curl smoothly upward without swinging, and lower cleanly.",
             easierAlternative = "Band Hammer Curl",
-            progressionTip = "Great for forearm and grip strength progression."
+            progressionTip = "Great for arm thickness and forearm/grip strength progression."
         ),
+        ExerciseEntity(
+            id = "ex_incline_db_curl",
+            name = "Incline Dumbbell Curl",
+            muscleGroup = "Biceps",
+            secondaryMuscles = "Biceps Long Head, Forearms",
+            equipment = "Dumbbells",
+            difficulty = "Intermediate",
+            instructions = "Sit back on a 45° incline bench with arms hanging straight down, curl both dumbbells up without drifting elbows forward, and lower into a full stretch.",
+            easierAlternative = "Alternating Dumbbell Bicep Curl",
+            progressionTip = "Use lighter weight and focus on a slow 3-second lowering phase."
+        ),
+        ExerciseEntity(
+            id = "ex_concentration_curl",
+            name = "Seated Concentration Curl",
+            muscleGroup = "Biceps",
+            secondaryMuscles = "Brachialis, Forearms",
+            equipment = "Dumbbells",
+            difficulty = "Beginner",
+            instructions = "Sit on a bench, brace the back of your upper arm against your inner thigh, curl smoothly toward your shoulder, squeeze for 1 second, and lower cleanly.",
+            easierAlternative = "Supported Band Curl",
+            progressionTip = "Eliminates cheating; match reps on both left and right arms."
+        ),
+        ExerciseEntity(
+            id = "ex_cable_curl",
+            name = "Cable Straight-Bar Bicep Curl",
+            muscleGroup = "Biceps",
+            secondaryMuscles = "Brachialis, Forearms",
+            equipment = "Commercial Gym",
+            specificMachine = "Cable Crossover Machine",
+            difficulty = "Beginner",
+            instructions = "Attach a straight or EZ bar to a low pulley, stand tall with elbows tucked at sides, curl upward against constant tension, and control the descent.",
+            easierAlternative = "Resistance Band Bicep Curl",
+            progressionTip = "Maintain steady tension at the bottom without resting the stack."
+        ),
+
+        // TRICEPS
         ExerciseEntity(
             id = "ex_tricep_pushdown",
             name = "Cable Rope Tricep Pushdown",
-            muscleGroup = "Arms",
-            secondaryMuscles = "Triceps",
+            muscleGroup = "Triceps",
+            secondaryMuscles = "Lateral & Medial Tricep Heads",
             equipment = "Commercial Gym",
             specificMachine = "Cable Crossover Machine",
             difficulty = "Beginner",
@@ -330,8 +362,8 @@ object SeedData {
         ExerciseEntity(
             id = "ex_bench_dips",
             name = "Bodyweight Bench Dips",
-            muscleGroup = "Arms",
-            secondaryMuscles = "Triceps, Front Delts",
+            muscleGroup = "Triceps",
+            secondaryMuscles = "Front Delts, Chest",
             equipment = "Bodyweight",
             difficulty = "Beginner",
             instructions = "Place palms on bench edge behind you, keep shoulders down and away from ears, lower smoothly to ~90° elbow bend, and press up.",
@@ -341,13 +373,106 @@ object SeedData {
         ExerciseEntity(
             id = "ex_overhead_tricep",
             name = "Overhead Dumbbell Tricep Extension",
-            muscleGroup = "Arms",
+            muscleGroup = "Triceps",
             secondaryMuscles = "Triceps Long Head",
             equipment = "Dumbbells",
             difficulty = "Beginner",
             instructions = "Hold one dumbbell overhead with both hands, keep elbows pointing forward, lower behind head smoothly and extend back up.",
             easierAlternative = "Single-Arm Band Overhead Extension",
             progressionTip = "Maintain braced ribs and smooth full stretch."
+        ),
+        ExerciseEntity(
+            id = "ex_skull_crusher",
+            name = "EZ-Bar Skull Crusher",
+            muscleGroup = "Triceps",
+            secondaryMuscles = "Triceps Long & Lateral Heads, Forearms",
+            equipment = "Local Gym",
+            specificMachine = "EZ Curl Bar",
+            difficulty = "Intermediate",
+            instructions = "Lie on a flat bench holding the EZ bar above your chest. Keep upper arms angled slightly back, bend elbows to lower the bar near your forehead, and press up smoothly.",
+            easierAlternative = "Overhead Dumbbell Tricep Extension",
+            progressionTip = "Keep elbows tucked rather than flaring out to protect joints."
+        ),
+        ExerciseEntity(
+            id = "ex_diamond_pushup",
+            name = "Diamond Push-Ups",
+            muscleGroup = "Triceps",
+            secondaryMuscles = "Inner Chest, Front Delts, Core",
+            equipment = "Bodyweight",
+            difficulty = "Intermediate",
+            instructions = "Set hands close together beneath your chest forming a triangle with thumbs and index fingers, lower your torso under control, and press strongly to lockout.",
+            easierAlternative = "Incline Diamond Push-Ups",
+            progressionTip = "Elevate feet or slow down the lowering tempo for added challenge."
+        ),
+        ExerciseEntity(
+            id = "ex_cable_overhead_tricep",
+            name = "Cable Rope Overhead Tricep Extension",
+            muscleGroup = "Triceps",
+            secondaryMuscles = "Triceps Long Head, Core",
+            equipment = "Commercial Gym",
+            specificMachine = "Cable Crossover Machine",
+            difficulty = "Beginner",
+            instructions = "Face away from the cable pulley holding the rope behind your head, brace your core, and extend forearms forward until elbows lock out smoothly.",
+            easierAlternative = "Single-Arm Band Overhead Extension",
+            progressionTip = "Pause briefly in the stretched position behind your head."
+        ),
+
+        // FOREARMS
+        ExerciseEntity(
+            id = "ex_wrist_curl",
+            name = "Dumbbell Wrist Curl",
+            muscleGroup = "Forearms",
+            secondaryMuscles = "Wrist Flexors, Grip",
+            equipment = "Dumbbells",
+            difficulty = "Beginner",
+            instructions = "Rest forearms palm-up on your thighs or a bench with wrists hanging over the edge. Lower dumbbells smoothly toward your fingertips, then curl wrists upward.",
+            easierAlternative = "Light Towel / Band Wrist Curl",
+            progressionTip = "Build higher reps (15–20) with strict wrist-only motion."
+        ),
+        ExerciseEntity(
+            id = "ex_reverse_wrist_curl",
+            name = "Reverse Dumbbell Wrist Curl",
+            muscleGroup = "Forearms",
+            secondaryMuscles = "Wrist Extensors, Brachioradialis",
+            equipment = "Dumbbells",
+            difficulty = "Beginner",
+            instructions = "Rest forearms palm-down on a bench or your thighs with wrists over the edge. Extend knuckles smoothly upward, pause at the top, and lower slowly.",
+            easierAlternative = "Light Band Wrist Extension",
+            progressionTip = "Use lighter weight than palm-up curls and keep movements smooth."
+        ),
+        ExerciseEntity(
+            id = "ex_reverse_ez_curl",
+            name = "Reverse EZ-Bar Curl",
+            muscleGroup = "Forearms",
+            secondaryMuscles = "Brachioradialis, Biceps, Grip",
+            equipment = "Local Gym",
+            specificMachine = "EZ Curl Bar",
+            difficulty = "Intermediate",
+            instructions = "Hold the EZ bar with an overhand (palms-down) grip, keep elbows tucked at your sides, curl smoothly to shoulder height, and lower over 2–3 seconds.",
+            easierAlternative = "Dumbbell Hammer Curl",
+            progressionTip = "Great for forearm size, elbow resilience, and pulling grip strength."
+        ),
+        ExerciseEntity(
+            id = "ex_farmers_walk",
+            name = "Heavy Farmer's Walk",
+            muscleGroup = "Forearms",
+            secondaryMuscles = "Grip, Upper Traps, Core",
+            equipment = "Dumbbells",
+            difficulty = "Beginner",
+            instructions = "Pick up a pair of challenging dumbbells, stand tall with shoulders down and back, brace your core, and walk smoothly with controlled steps for 30–45 seconds.",
+            easierAlternative = "Lighter Suitcase Carry",
+            progressionTip = "Increase hold time or weight gradually while keeping posture upright."
+        ),
+        ExerciseEntity(
+            id = "ex_dead_hang",
+            name = "Pull-Up Bar Dead Hang",
+            muscleGroup = "Forearms",
+            secondaryMuscles = "Grip, Lats, Shoulders",
+            equipment = "Bodyweight",
+            difficulty = "Beginner",
+            instructions = "Grip a pull-up bar firmly with both hands, keep shoulders lightly engaged so they stay healthy, and hang steadily while breathing calmly for 20–60 seconds.",
+            easierAlternative = "Feet-Assisted Bar Hang",
+            progressionTip = "Progress toward one-arm assisted hangs or thicker towel grips."
         ),
 
         // LEGS

@@ -90,7 +90,7 @@ data class NavMenuItem(
 val MainNavItems = listOf(
     NavMenuItem(AppRoute.DASHBOARD, "Dashboard", Icons.Rounded.Dashboard),
     NavMenuItem(AppRoute.WORKOUTS, "Workouts", Icons.Rounded.FitnessCenter),
-    NavMenuItem(AppRoute.AI_COACH, "AI Coach", Icons.Rounded.SmartToy),
+    NavMenuItem(AppRoute.AI_COACH, "Pulse AI", Icons.Rounded.AutoAwesome),
     NavMenuItem(AppRoute.NUTRITION, "Nutrition", Icons.Rounded.Restaurant),
     NavMenuItem(AppRoute.PROGRESS, "Progress", Icons.Rounded.BarChart),
     NavMenuItem(AppRoute.RECOVERY, "Recovery", Icons.Rounded.Favorite),
@@ -509,7 +509,7 @@ fun FitPulseAppRoot(viewModel: FitPulseViewModel) {
                             val bottomItems = listOf(
                                 NavMenuItem(AppRoute.DASHBOARD, "Home", Icons.Rounded.Dashboard),
                                 NavMenuItem(AppRoute.WORKOUTS, "Workouts", Icons.Rounded.FitnessCenter),
-                                NavMenuItem(AppRoute.AI_COACH, "GymGPT", Icons.Rounded.SmartToy),
+                                NavMenuItem(AppRoute.AI_COACH, "Pulse AI", Icons.Rounded.AutoAwesome),
                                 NavMenuItem(AppRoute.NUTRITION, "Nutrition", Icons.Rounded.Restaurant),
                                 NavMenuItem(AppRoute.PROGRESS, "Progress", Icons.Rounded.BarChart)
                             )
@@ -555,7 +555,7 @@ fun FitPulseAppRoot(viewModel: FitPulseViewModel) {
                     Triple("Generate AI Workout", Icons.Rounded.AutoAwesome, AppRoute.AI_WORKOUT_GEN),
                     Triple("Check Exercise Form (Camera)", Icons.Rounded.AccessibilityNew, AppRoute.FORM_CHECKER),
                     Triple("Capture Food Photo", Icons.Rounded.CameraAlt, AppRoute.FOOD_CAPTURE),
-                    Triple("Ask GymGPT AI Coach", Icons.Rounded.SmartToy, AppRoute.AI_COACH),
+                    Triple("Ask Pulse AI", Icons.Rounded.AutoAwesome, AppRoute.AI_COACH),
                     Triple("Log Daily Recovery Check-In", Icons.Rounded.Favorite, AppRoute.RECOVERY),
                     Triple("Open Workout Calendar", Icons.Rounded.CalendarMonth, AppRoute.CALENDAR),
                     Triple("View Fitness Analytics", Icons.Rounded.BarChart, AppRoute.PROGRESS)
