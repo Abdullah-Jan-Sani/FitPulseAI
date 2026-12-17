@@ -4,10 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,7 +20,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.fitpulse.ai.data.local.SeedData
 import com.fitpulse.ai.data.model.ExerciseEntity
 import com.fitpulse.ai.data.model.RoutineExerciseItem
@@ -583,40 +584,21 @@ fun ActiveWorkoutScreen(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Scrollable Current Exercise Details + Sets (auto-scrolls to top on exercise change)
-        val exerciseListState = rememberLazyListState()
-        LaunchedEffect(workout.currentExerciseIndex) {
-            exerciseListState.animateScrollToItem(0)
-        }
-
+        // Scrollable Current Exercise Details + Sets
         LazyColumn(
-            state = exerciseListState,
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                AnimatedContent(
-                    targetState = workout.currentExerciseIndex,
-                    label = "activeExerciseHeader"
-                ) { exIdx ->
-                    val headerEx = workout.exercises.getOrElse(exIdx) { currentEx }
-                    FitPulseCard(highlightAccent = true, modifier = Modifier.fillMaxWidth()) {
-                        Row(
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                TagBadge(text = "MOVE ${exIdx + 1}/${workout.exercises.size}")
-                                TagBadge(text = headerEx.targetMuscle)
-                            }
-                            Text(headerEx.previousBest, style = MaterialTheme.typography.labelSmall, color = colors.textSecondary)
-                        }
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(headerEx.name, style = MaterialTheme.typography.headlineMedium, color = colors.textPrimary)
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(headerEx.instructions, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
+                FitPulseCard(modifier = Modifier.fillMaxWidth()) {
+                    Row(horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        TagBadge(text = currentEx.targetMuscle)
+                        Text(currentEx.previousBest, style = MaterialTheme.typography.labelSmall, color = colors.textSecondary)
                     }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(currentEx.name, style = MaterialTheme.typography.headlineMedium, color = colors.textPrimary)
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(currentEx.instructions, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
                 }
             }
 
@@ -747,29 +729,127 @@ fun ActiveWorkoutScreen(
     }
 
     if (showFinishDialog) {
-        AlertDialog(
+        val completedSetsCount = workout.exercises.sumOf { ex -> ex.sets.count { it.completed } }
+        val totalSetsCount = workout.exercises.sumOf { it.sets.size }
+        val estVolumeKg = workout.exercises.sumOf { ex ->
+            ex.sets.filter { it.completed }.sumOf { s ->
+                if (s.weightKg > 0) s.weightKg * s.reps else s.reps * 10.0
+            }
+        }
+        val durationMin = (elapsedSeconds / 60).coerceAtLeast(1)
+
+        Dialog(
             onDismissRequest = { showFinishDialog = false },
-            containerColor = colors.card,
-            title = { Text("Finish & Save Workout?", color = colors.textPrimary) },
-            text = { Text("Save all completed sets and calculate your volume & personal records?", color = colors.textSecondary) },
-            confirmButton = {
-                TextButton(onClick = {
-                    showFinishDialog = false
-                    viewModel.finishActiveWorkout {}
-                }) {
-                    Text("Save Workout", color = colors.accent, fontWeight = FontWeight.Bold)
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 22.dp)
+                    .clip(RoundedCornerShape(26.dp))
+                    .background(colors.card)
+                    .border(1.5.dp, colors.accent.copy(alpha = 0.65f), RoundedCornerShape(26.dp))
+                    .padding(22.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(62.dp)
+                        .clip(CircleShape)
+                        .background(colors.accent.copy(alpha = 0.16f))
+                        .border(1.dp, colors.accent.copy(alpha = 0.45f), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Rounded.EmojiEvents,
+                        contentDescription = null,
+                        tint = colors.accent,
+                        modifier = Modifier.size(32.dp)
+                    )
                 }
-            },
-            dismissButton = {
-                Row {
-                    TextButton(onClick = { showFinishDialog = false; viewModel.cancelActiveWorkout(); onExitToDashboard() }) {
-                        Text("Discard", color = colors.error)
+
+                Spacer(modifier = Modifier.height(14.dp))
+                Text(
+                    text = "Finish Workout?",
+                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                    color = colors.textPrimary,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = workout.title,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.textSecondary,
+                    textAlign = TextAlign.Center
+                )
+
+                Spacer(modifier = Modifier.height(18.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(colors.bgSecondary)
+                        .border(1.dp, colors.border, RoundedCornerShape(16.dp))
+                        .padding(vertical = 12.dp, horizontal = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            "${durationMin}m",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = colors.accent
+                        )
+                        Text("Time", style = MaterialTheme.typography.labelSmall, color = colors.textSecondary)
                     }
-                    TextButton(onClick = { showFinishDialog = false }) {
-                        Text("Keep Going", color = colors.textSecondary)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            "$completedSetsCount/$totalSetsCount",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = colors.textPrimary
+                        )
+                        Text("Sets", style = MaterialTheme.typography.labelSmall, color = colors.textSecondary)
                     }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            "${estVolumeKg.toInt()} kg",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = FitPulseSuccess
+                        )
+                        Text("Volume", style = MaterialTheme.typography.labelSmall, color = colors.textSecondary)
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(20.dp))
+                NeonPrimaryButton(
+                    text = "Save Workout",
+                    icon = Icons.Rounded.CheckCircle,
+                    onClick = {
+                        showFinishDialog = false
+                        viewModel.finishActiveWorkout {}
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                SecondaryOutlineButton(
+                    text = "Keep Going",
+                    onClick = { showFinishDialog = false },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                TextButton(
+                    onClick = {
+                        showFinishDialog = false
+                        viewModel.cancelActiveWorkout()
+                        onExitToDashboard()
+                    }
+                ) {
+                    Text(
+                        "Discard Workout",
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = colors.error
+                    )
                 }
             }
-        )
+        }
     }
 }

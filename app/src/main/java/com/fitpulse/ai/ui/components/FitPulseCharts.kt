@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -84,23 +83,18 @@ fun AnimatedCircularRing(
                 style = Stroke(width = strokePx, cap = StrokeCap.Round)
             )
         }
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(horizontal = strokeWidth + 4.dp)
-        ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 text = centerLabel,
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                 color = colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                maxLines = 1
             )
             Text(
                 text = centerSubLabel,
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.textSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                maxLines = 1
             )
         }
     }
@@ -270,7 +264,8 @@ fun MacroDonutChart(
     carbsG: Float,
     fatG: Float,
     modifier: Modifier = Modifier,
-    size: Dp = 112.dp
+    size: Dp = 112.dp,
+    showLegend: Boolean = true
 ) {
     val colors = FitPulseColors.current
     val total = (proteinG + carbsG + fatG).coerceAtLeast(0.01f)
@@ -312,22 +307,32 @@ fun MacroDonutChart(
                 Text(
                     text = "${(proteinG + carbsG + fatG).toInt()}g",
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                    color = colors.textPrimary
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    softWrap = false
                 )
-                Text("Macros", style = MaterialTheme.typography.labelSmall, color = colors.textSecondary)
+                Text(
+                    "Macros",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.textSecondary,
+                    maxLines = 1,
+                    softWrap = false
+                )
             }
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            MacroLegendRow("Protein", "${proteinG.toInt()} g", MacroProteinColor)
-            MacroLegendRow("Carbs", "${carbsG.toInt()} g", MacroCarbsColor)
-            MacroLegendRow("Fat", "${fatG.toInt()} g", MacroFatColor)
+        if (showLegend) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                MacroLegendRow("Protein", "${proteinG.toInt()} g", MacroProteinColor)
+                MacroLegendRow("Carbs", "${carbsG.toInt()} g", MacroCarbsColor)
+                MacroLegendRow("Fat", "${fatG.toInt()} g", MacroFatColor)
+            }
         }
     }
 }
 
 @Composable
-private fun MacroLegendRow(label: String, amount: String, color: Color) {
+fun MacroLegendRow(label: String, amount: String, color: Color) {
     val colors = FitPulseColors.current
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
@@ -336,8 +341,21 @@ private fun MacroLegendRow(label: String, amount: String, color: Color) {
                 .clip(CircleShape)
                 .background(color)
         )
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(label, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, modifier = Modifier.width(56.dp))
-        Text(amount, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = colors.textPrimary)
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            label,
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.textSecondary,
+            maxLines = 1,
+            softWrap = false
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            amount,
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+            color = colors.textPrimary,
+            maxLines = 1,
+            softWrap = false
+        )
     }
 }

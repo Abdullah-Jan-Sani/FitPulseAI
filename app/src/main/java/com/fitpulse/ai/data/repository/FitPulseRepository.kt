@@ -14,9 +14,13 @@ import com.fitpulse.ai.domain.DateUtils
 import com.fitpulse.ai.domain.HealthCalculators
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import java.util.UUID
 
 private val Context.sessionDataStore by preferencesDataStore(name = "fitpulse_session")
@@ -41,6 +45,7 @@ class FitPulseRepository(
     val aiService: GeminiAiService
 ) {
     private val dao = database.dao()
+    private val syncScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     val gson = Gson()
 
     private val KEY_ACTIVE_UID = stringPreferencesKey("active_uid")
@@ -257,11 +262,10 @@ class FitPulseRepository(
         log: WorkoutLogEntity,
         sets: List<SetLogEntity>
     ) {
+        // Save all records locally first so the UI responds immediately.
         dao.upsertWorkoutLog(log)
-        firebase.syncDocument(log.userId, "workout_logs", log.id, log)
         if (sets.isNotEmpty()) {
             dao.insertSetLogs(sets)
-            sets.forEach { firebase.syncDocument(log.userId, "set_logs", it.id, it) }
         }
         // Automatically mark completed in Workout Calendar
         val calEntry = WorkoutCalendarEntity(
@@ -274,8 +278,16 @@ class FitPulseRepository(
             notes = "${log.totalSets} sets • ${log.totalVolumeKg.toInt()} kg volume"
         )
         dao.upsertCalendarEntry(calEntry)
-        firebase.syncDocument(log.userId, "workout_calendar", calEntry.id, calEntry)
-        evaluateAchievements(log.userId)
+
+        // Sync to Firestore & refresh achievements in the background (never block Save Workout).
+        syncScope.launch {
+            firebase.syncDocument(log.userId, "workout_logs", log.id, log)
+            sets.forEach { set ->
+                launch { firebase.syncDocument(log.userId, "set_logs", set.id, set) }
+            }
+            firebase.syncDocument(log.userId, "workout_calendar", calEntry.id, calEntry)
+            evaluateAchievements(log.userId)
+        }
     }
 
     suspend fun deleteWorkoutLog(log: WorkoutLogEntity) {
@@ -472,7 +484,11 @@ class FitPulseRepository(
             build("pr_tracker", "Strength Recorder", "Record weighted strength sets across 3 exercises.", "Personal Records", 3, prExercisesCount)
         )
         dao.upsertAchievements(updated)
-        updated.forEach { firebase.syncDocument(uid, "achievements", it.code, it) }
+        syncScope.launch {
+            updated.forEach { ach ->
+                launch { firebase.syncDocument(uid, "achievements", ach.code, ach) }
+            }
+        }
     }
 
     // --- Real Data Weekly Report ---

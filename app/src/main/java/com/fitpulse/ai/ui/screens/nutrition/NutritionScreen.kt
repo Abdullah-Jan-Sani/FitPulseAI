@@ -148,8 +148,18 @@ private fun FoodDiaryTab(viewModel: FitPulseViewModel) {
                         proteinG = totalP.toFloat(),
                         carbsG = totalC.toFloat(),
                         fatG = totalF.toFloat(),
-                        size = 96.dp
+                        size = 96.dp,
+                        showLegend = false
                     )
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    MacroLegendRow("Protein", "${totalP.toInt()} g", MacroProteinColor)
+                    MacroLegendRow("Carbs", "${totalC.toInt()} g", MacroCarbsColor)
+                    MacroLegendRow("Fat", "${totalF.toInt()} g", MacroFatColor)
                 }
                 Spacer(modifier = Modifier.height(12.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -461,6 +471,7 @@ private fun CreateCustomFoodDialog(
  * Capture / Upload meal photo -> Secure Gemini Vision request (when API key set) ->
  * Review & Editable Nutrition Verification -> NEVER auto-saves until user taps Confirm & Save!
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AiFoodCaptureTab(viewModel: FitPulseViewModel) {
     val colors = FitPulseColors.current
@@ -589,9 +600,17 @@ private fun AiFoodCaptureTab(viewModel: FitPulseViewModel) {
             FitPulseCard(modifier = Modifier.fillMaxWidth()) {
                 Text("Review & Confirm Meal Estimate", style = MaterialTheme.typography.titleMedium, color = colors.accent)
                 Spacer(modifier = Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
                     listOf("Breakfast", "Lunch", "Dinner", "Snacks").forEach { mt ->
-                        FilterChip(selected = selectedMealType == mt, onClick = { selectedMealType = mt }, label = { Text(mt) })
+                        FilterChip(
+                            selected = selectedMealType == mt,
+                            onClick = { selectedMealType = mt },
+                            label = { Text(mt, maxLines = 1, softWrap = false) }
+                        )
                     }
                 }
                 Spacer(modifier = Modifier.height(8.dp))
@@ -781,6 +800,7 @@ private fun HydrationTrackerTab(viewModel: FitPulseViewModel) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BmiAndEnergyTab(viewModel: FitPulseViewModel) {
     val colors = FitPulseColors.current
@@ -827,9 +847,17 @@ private fun BmiAndEnergyTab(viewModel: FitPulseViewModel) {
                     OutlinedTextField(value = ageStr, onValueChange = { ageStr = it.filter { c -> c.isDigit() } }, label = { Text("Age") }, singleLine = true, modifier = Modifier.weight(0.8f))
                 }
                 Spacer(modifier = Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
                     listOf("Male", "Female", "Prefer not to say").forEach { opt ->
-                        FilterChip(selected = sex == opt, onClick = { sex = opt }, label = { Text(opt) })
+                        FilterChip(
+                            selected = sex == opt,
+                            onClick = { sex = opt },
+                            label = { Text(opt, maxLines = 1, softWrap = false) }
+                        )
                     }
                 }
             }
